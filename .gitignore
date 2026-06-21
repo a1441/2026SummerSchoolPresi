@@ -1,0 +1,12 @@
+# Publish only the deck (root index.html). Keep everything else local.
+/Plans/
+/deck/
+/deck-basics/
+/hands-on/
+/.playwright-mcp/
+/.ecc-design/
+/PROGRESS.md
+/CLAUDE.md
+/handout.html
+*.png
+*.log

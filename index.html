@@ -1,0 +1,1563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chats vs CLI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ===========================================
+   THEME: Paper Light  (editorial academic-modern)
+   build slide-by-slide; add <section class="slide"> blocks in order
+   =========================================== */
+:root {
+  --paper:#f4f1ea; --paper2:#faf8f3; --card:#ffffff; --line:#e2ddd2;
+  --ink:#15171c; --muted:#585d66; --faint:#8d8f98;
+  --accent:#0f7a4d; --accent-soft:rgba(15,122,77,.10); --accent-dim:#0c6440;
+  --amber:#b5740e; --blue:#2563a8;
+
+  --title-size:clamp(2.6rem,10vw,8rem);
+  --h2-size:clamp(1.7rem,5.2vw,4rem);
+  --h3-size:clamp(1.05rem,2.6vw,1.9rem);
+  --body-size:clamp(.9rem,1.7vw,1.3rem);
+  --small-size:clamp(.7rem,1.15vw,.98rem);
+  --slide-padding:clamp(1.6rem,5.5vw,6rem);
+  --content-gap:clamp(.9rem,3.2vh,2.6rem);
+  --measure:clamp(38rem,72vw,72rem);
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+html,body { height:100%; overflow-x:hidden; }
+html { scroll-snap-type:y mandatory; scroll-behavior:smooth; scrollbar-width:none; -ms-overflow-style:none; }
+html::-webkit-scrollbar, body::-webkit-scrollbar { width:0; height:0; display:none; }
+body {
+  font-family:'Newsreader',Georgia,serif;
+  background:var(--paper); color:var(--ink);
+  -webkit-font-smoothing:antialiased;
+}
+
+/* subtle paper grain + corner wash */
+body::before {
+  content:""; position:fixed; inset:0; z-index:1; pointer-events:none;
+  background:
+    radial-gradient(circle at 92% 8%, var(--accent-soft), transparent 38%),
+    radial-gradient(circle at 6% 96%, rgba(37,99,168,.06), transparent 40%);
+}
+
+.slide {
+  width:100vw; height:100vh; height:100dvh; overflow:hidden;
+  scroll-snap-align:start; position:relative;
+  display:flex; flex-direction:column;
+}
+.slide-content {
+  flex:1; display:flex; flex-direction:column; justify-content:center;
+  max-height:100%; overflow:hidden;
+  padding:var(--slide-padding) clamp(1.6rem,5vw,4rem);
+  gap:var(--content-gap); position:relative; z-index:2;
+  width:100%; max-width:var(--measure); margin-inline:auto;
+}
+/* full-bleed wrapper for components that should use the whole column width */
+.full { width:100%; max-width:100%; }
+/* keep running prose at a readable measure even though the column is wide */
+.slide-content > p,
+.slide-content > .lede { max-width:62ch; }
+
+/* hairline frame for an editorial feel */
+.slide::after {
+  content:""; position:absolute; inset:clamp(.7rem,2vw,1.4rem); z-index:0;
+  border:1px solid var(--line); border-radius:4px; pointer-events:none;
+}
+
+/* ---------- typography ---------- */
+h1 { font-family:'Space Grotesk',sans-serif; font-size:var(--title-size); font-weight:600; line-height:.98; letter-spacing:-.03em; }
+h2 { font-family:'Space Grotesk',sans-serif; font-size:var(--h2-size); font-weight:600; line-height:1.06; letter-spacing:-.02em; }
+h3 { font-family:'Space Grotesk',sans-serif; font-size:var(--h3-size); font-weight:600; }
+p { font-size:var(--body-size); line-height:1.55; color:var(--ink); max-width:60ch; }
+.lede { font-size:clamp(1.05rem,2.5vw,1.85rem); line-height:1.5; color:var(--muted); max-width:60ch; }
+.muted { color:var(--muted); }
+.accent { color:var(--accent); }
+
+.kicker {
+  font-family:'JetBrains Mono',monospace;
+  font-size:var(--small-size); letter-spacing:.24em; text-transform:uppercase;
+  color:var(--accent); display:flex; align-items:center; gap:.7rem;
+}
+.kicker::before { content:""; width:clamp(1.4rem,4vw,2.6rem); height:1px; background:var(--accent); }
+
+/* struck word for the "shift" motif */
+.strike { color:var(--faint); position:relative; }
+.strike::after {
+  content:""; position:absolute; left:-.04em; right:-.04em; top:52%; height:.06em;
+  background:var(--faint); transform:scaleX(0); transform-origin:left;
+  transition:transform .7s ease .5s;
+}
+.slide.active .strike::after { transform:scaleX(1); }
+
+.tag {
+  font-family:'JetBrains Mono',monospace;
+  display:inline-flex; align-items:center; gap:.5rem; width:max-content;
+  border:1px solid var(--accent-dim); color:var(--accent-dim);
+  padding:.45rem .9rem; border-radius:999px; font-size:var(--small-size);
+}
+.tag::before { content:"\25b8"; }
+
+.meta { font-family:'JetBrains Mono',monospace; font-size:var(--small-size); color:var(--faint); letter-spacing:.04em; }
+
+/* ---------- versus comparison (Chats vs CLI) ---------- */
+.versus {
+  display:grid;
+  grid-template-columns:1fr auto 1fr;
+  align-items:stretch;
+  gap:clamp(.6rem,1.8vw,1.6rem);
+}
+.vpanel {
+  border:1px solid var(--line); border-radius:10px;
+  background:var(--card);
+  padding:clamp(.85rem,1.9vw,1.5rem) clamp(1rem,2.2vw,1.9rem);
+  display:flex; flex-direction:column;
+  gap:clamp(.45rem,1.2vh,.85rem);
+  min-width:0;
+}
+.vpanel--chats { background:var(--paper2); border-color:var(--line); }
+.vpanel--cli {
+  border-color:var(--accent);
+  box-shadow:0 0 0 1px var(--accent), 0 10px 30px -16px rgba(15,122,77,.5);
+}
+.vhead { display:flex; flex-direction:column; gap:.1rem;
+  padding-bottom:clamp(.5rem,1.2vh,.9rem); border-bottom:1px solid var(--line); }
+.vlabel {
+  font-family:'JetBrains Mono',monospace; font-size:var(--small-size);
+  letter-spacing:.18em; text-transform:uppercase; color:var(--faint);
+}
+.vpanel--cli .vlabel { color:var(--accent); }
+.vname { font-family:'Space Grotesk',sans-serif; font-weight:600;
+  font-size:clamp(1.4rem,3.4vw,2.6rem); line-height:1; letter-spacing:-.02em; }
+.vpanel--chats .vname { color:var(--muted); }
+.vpanel--cli .vname { color:var(--accent); }
+.vsub { font-family:'JetBrains Mono',monospace; font-size:var(--small-size);
+  color:var(--faint); letter-spacing:.04em; }
+.vlist { list-style:none; display:flex; flex-direction:column;
+  gap:clamp(.28rem,.8vh,.5rem); }
+.vlist li {
+  position:relative; padding-left:1.6rem; line-height:1.32;
+  font-size:clamp(.8rem,1.4vw,1.08rem); color:var(--ink);
+}
+.vlist li.pro::before { content:"\2713"; position:absolute; left:0; top:0;
+  color:var(--accent); font-weight:600; }
+.vlist li.con { color:var(--muted); }
+.vlist li.con::before { content:"\2715"; position:absolute; left:0; top:0;
+  color:var(--amber); }
+/* hairline divider between the pros block and the cons block (after 3rd item) */
+.vlist li:nth-child(3) { padding-bottom:clamp(.4rem,1vh,.7rem);
+  margin-bottom:clamp(.2rem,.6vh,.45rem); border-bottom:1px dashed var(--line); }
+/* center axis */
+.vaxis { display:flex; align-items:center; justify-content:center; }
+.vaxis span {
+  font-family:'Newsreader',serif; font-style:italic; font-size:clamp(1rem,2vw,1.6rem);
+  color:var(--faint);
+  display:grid; place-items:center;
+  width:clamp(2.2rem,4vw,3.2rem); height:clamp(2.2rem,4vw,3.2rem);
+  border:1px solid var(--line); border-radius:999px; background:var(--paper);
+}
+/* phone / narrow: stack the two panels, axis becomes a thin label row */
+@media (max-width:680px){
+  .versus { grid-template-columns:1fr; }
+  .vaxis { padding:.1rem 0; }
+  .vaxis span { width:auto; height:auto; border:none; background:none; letter-spacing:.2em; }
+}
+
+/* ---------- pricing tiers (slide 3) ---------- */
+.tiers { display:grid; grid-template-columns:repeat(3,1fr); gap:clamp(.6rem,1.6vw,1.3rem); }
+.tcard { border:1px solid var(--line); border-radius:10px; background:var(--card);
+  padding:clamp(.8rem,1.8vw,1.4rem) clamp(.9rem,2vw,1.5rem);
+  display:flex; flex-direction:column; gap:clamp(.4rem,1vh,.7rem); min-width:0; }
+.tcard.lead { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent), 0 10px 30px -16px rgba(15,122,77,.5); }
+.tcard header { display:flex; flex-direction:column; gap:.05rem;
+  padding-bottom:clamp(.4rem,1vh,.65rem); border-bottom:1px solid var(--line); }
+.tcard h3 { font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:clamp(1.1rem,2.2vw,1.6rem); letter-spacing:-.01em; }
+.tcard .vendor { font-family:'JetBrains Mono',monospace; font-size:var(--small-size); color:var(--faint); letter-spacing:.06em; }
+.tlist { list-style:none; display:flex; flex-direction:column; gap:clamp(.25rem,.7vh,.45rem); }
+.tlist li { display:flex; align-items:baseline; justify-content:space-between; gap:.6rem;
+  font-size:clamp(.78rem,1.35vw,1.02rem); line-height:1.3; }
+.tlist .tname { font-family:'JetBrains Mono',monospace; font-size:var(--small-size); letter-spacing:.04em; color:var(--muted); white-space:nowrap; }
+.tlist .tval { font-family:'Space Grotesk',sans-serif; font-weight:600; color:var(--ink); text-align:right; }
+.tlist .tval i { font-style:normal; font-weight:400; color:var(--faint); font-size:.82em; }
+.tlist .tval.none { color:var(--faint); font-weight:400; }
+.tlist .tval.free { color:var(--accent); }
+.tmodel { font-family:'JetBrains Mono',monospace; font-size:var(--small-size); color:var(--faint);
+  margin-top:auto; padding-top:clamp(.3rem,.8vh,.5rem); }
+
+/* token explainer band */
+.tokenband { display:grid; grid-template-columns:auto 1fr; gap:clamp(.8rem,2.5vw,2.2rem); align-items:center;
+  border:1px solid var(--line); border-left:3px solid var(--accent); border-radius:0 10px 10px 0;
+  background:var(--accent-soft); padding:clamp(.7rem,1.8vw,1.15rem) clamp(.9rem,2.2vw,1.6rem); }
+.tokenband h4 { font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:clamp(1rem,2vw,1.4rem); line-height:1; white-space:nowrap; }
+.tokenband p { font-size:clamp(.76rem,1.3vw,1rem); line-height:1.4; color:var(--ink); max-width:none; }
+.chips { display:flex; flex-wrap:wrap; align-items:center; gap:.3rem; margin-top:.45rem; }
+.chip { font-family:'JetBrains Mono',monospace; font-size:var(--small-size); background:var(--card); border:1px solid var(--line); border-radius:5px; padding:.12rem .45rem; color:var(--muted); }
+.chip.sum { border:none; background:none; color:var(--faint); padding-left:.2rem; }
+@media (max-width:760px){ .tiers{ grid-template-columns:1fr; } .tokenband{ grid-template-columns:1fr; } }
+
+/* ---------- cost gap (slide 4) ---------- */
+.costgap { display:grid; grid-template-columns:1fr auto 1fr; align-items:stretch; gap:clamp(.6rem,2vw,1.6rem); }
+.cgside { border:1px solid var(--line); border-radius:10px; text-align:center;
+  padding:clamp(.9rem,2.2vw,1.7rem) clamp(.8rem,2vw,1.4rem);
+  display:flex; flex-direction:column; gap:clamp(.2rem,.8vh,.45rem); justify-content:center; }
+.cgside.sub { border-color:var(--accent); background:var(--accent-soft); }
+.cgside.api { border-color:var(--amber); background:rgba(181,116,14,.08); }
+.cglabel { font-family:'JetBrains Mono',monospace; font-size:var(--small-size); letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+.cgside.sub .cglabel { color:var(--accent); }
+.cgside.api .cglabel { color:var(--amber); }
+.cgfig { font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:clamp(2rem,6vw,4.4rem); line-height:1; letter-spacing:-.03em; }
+.cgside.sub .cgfig { color:var(--accent); }
+.cgside.api .cgfig { color:var(--amber); }
+.cgnote { font-size:var(--small-size); color:var(--muted); line-height:1.3; }
+.cgx { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.15rem; min-width:max-content; }
+.cgx b { font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:clamp(1.3rem,3.4vw,2.4rem); color:var(--ink); letter-spacing:-.02em; }
+.cgx small { font-family:'JetBrains Mono',monospace; font-size:var(--small-size); color:var(--faint); }
+.cgcap { text-align:center; font-family:'JetBrains Mono',monospace; font-size:var(--small-size); color:var(--faint); }
+
+/* pull quote */
+.quote { border-left:3px solid var(--accent); padding:.1rem 0 .1rem clamp(.8rem,2vw,1.3rem); }
+.quote p { font-family:'Newsreader',serif; font-style:italic; font-size:clamp(.92rem,1.7vw,1.3rem); line-height:1.4; color:var(--ink); max-width:62ch; }
+.quote cite { display:block; font-style:normal; font-family:'JetBrains Mono',monospace; font-size:var(--small-size); color:var(--faint); letter-spacing:.04em; margin-top:.35rem; }
+
+@media (max-width:760px){ .costgap{ grid-template-columns:1fr; } }
+
+/* ---------- optimize cards (slide 5) ---------- */
+.optgrid { display:grid; grid-template-columns:repeat(3,1fr); gap:clamp(.6rem,1.6vw,1.3rem); }
+.ocard { border:1px solid var(--line); border-radius:10px; background:var(--card);
+  padding:clamp(.8rem,1.8vw,1.4rem) clamp(.9rem,2vw,1.5rem);
+  display:flex; flex-direction:column; gap:clamp(.45rem,1.1vh,.8rem); min-width:0; }
+.ohead { display:flex; align-items:baseline; gap:.6rem;
+  padding-bottom:clamp(.4rem,1vh,.6rem); border-bottom:1px solid var(--line); }
+.onum { font-family:'JetBrains Mono',monospace; font-size:clamp(.85rem,1.5vw,1.1rem); font-weight:600; color:var(--accent); }
+.ocard h3 { font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:clamp(1.1rem,2.2vw,1.6rem); letter-spacing:-.01em; }
+.olist { list-style:none; display:flex; flex-direction:column; gap:clamp(.3rem,.9vh,.55rem); }
+.olist li { position:relative; padding-left:1.4rem; line-height:1.32;
+  font-size:clamp(.78rem,1.35vw,1.02rem); color:var(--ink); }
+.olist li::before { content:"\25b8"; position:absolute; left:0; top:.04em; color:var(--accent); }
+.olist li b { font-weight:600; }
+@media (max-width:760px){ .optgrid{ grid-template-columns:1fr; } }
+
+/* ---------- split layout / flow / terminal (slides 6-9) ---------- */
+.split { display:grid; grid-template-columns:1fr 1fr; gap:clamp(1rem,3vw,2.4rem); align-items:center; }
+@media (max-width:760px){ .split{ grid-template-columns:1fr; } }
+
+/* flow diagram */
+.flow { display:flex; align-items:center; justify-content:center; gap:clamp(.4rem,1.4vw,1rem); flex-wrap:wrap; }
+.node { background:var(--card); border:1px solid var(--line); border-radius:8px;
+  padding:clamp(.5rem,1.2vw,.85rem) clamp(.6rem,1.4vw,1rem);
+  font-family:'JetBrains Mono',monospace; font-size:var(--small-size); text-align:center; line-height:1.25; }
+.node.hub { border-color:var(--accent); color:var(--accent); }
+.fan { display:flex; flex-direction:column; gap:clamp(.35rem,1vh,.6rem); }
+.arrow { color:var(--accent); font-size:clamp(1rem,2vw,1.5rem); }
+.flow .a { color:var(--accent); font-weight:600; }
+
+/* terminal / command + path box */
+.term { background:var(--paper2); border:1px solid var(--line); border-radius:10px;
+  padding:clamp(.8rem,1.8vw,1.3rem) clamp(.9rem,2vw,1.4rem);
+  font-family:'JetBrains Mono',monospace; font-size:clamp(.72rem,1.3vw,.98rem); line-height:1.7; color:var(--ink); overflow:hidden; }
+.term .l { display:block; white-space:normal; overflow-wrap:anywhere; }
+.term .l.in { padding-left:1.4rem; }
+.term .p::before { content:"> "; color:var(--accent); }
+.term .c { color:var(--faint); }
+.term .a { color:var(--accent); }
+.term .path { color:var(--blue); }
+.term hr.hr { height:1px; background:var(--line); margin:.55rem 0; border:0; }
+
+/* ---------- divider: animated /init (slide 13) ---------- */
+.slide.divider { background:#0e120c; }
+.slide.divider::after { border-color:rgba(63,185,80,.22); }
+.slide.divider .kicker { color:#3fb950; }
+.slide.divider .kicker::before { background:#3fb950; }
+.slide.divider h1 { color:#f1efe7; font-size:clamp(1.5rem,4.5vw,3.2rem); line-height:1.06; }
+.slide.divider h1 .accent2 { color:#3fb950; }
+.slide.divider .sub { color:#9aa79a; font-family:'JetBrains Mono',monospace; font-size:var(--small-size); letter-spacing:.04em; }
+
+.initterm { width:min(90vw,640px); background:#0a0d09; border:1px solid rgba(63,185,80,.32);
+  border-radius:12px; overflow:hidden; box-shadow:0 24px 70px rgba(0,0,0,.55), 0 0 50px rgba(63,185,80,.06); }
+.itbar { display:flex; align-items:center; gap:.45rem; padding:.6rem .9rem; background:#11160f; border-bottom:1px solid rgba(255,255,255,.06); }
+.itbar .d { width:10px; height:10px; border-radius:50%; }
+.itbar .t { margin-left:.5rem; color:#74836f; font-family:'JetBrains Mono',monospace; font-size:var(--small-size); }
+.itbody { padding:clamp(1rem,2.6vw,1.7rem); font-family:'JetBrains Mono',monospace;
+  font-size:clamp(.85rem,1.9vw,1.25rem); line-height:1.95; color:#d6e2d2; text-align:left; }
+.itl { display:flex; align-items:flex-end; gap:.4ch; line-height:1.3; }
+.itl .pr { color:#3fb950; }
+.typed { display:inline-block; overflow:hidden; white-space:nowrap; width:0; }
+.cur2 { display:inline-block; width:.5ch; height:1em; background:#3fb950; margin-left:.1ch; animation:caretblink 1.05s steps(2) infinite; }
+.initline { opacity:0; color:#9bad96; }
+.initline .ok { color:#3fb950; }
+.initline .fileok { color:#58a6ff; }
+
+@keyframes typeinit { from{ width:0; } to{ width:5ch; } }
+@keyframes caretblink { 50%{ opacity:0; } }
+@keyframes linein { from{ opacity:0; transform:translateY(7px); } to{ opacity:1; transform:none; } }
+.slide.divider.active .typed { animation:typeinit .85s steps(5,end) .2s forwards; }
+.slide.divider.active .initline { animation:linein .45s ease forwards; }
+.slide.divider.active .initline:nth-of-type(1){ animation-delay:1.15s; }
+.slide.divider.active .initline:nth-of-type(2){ animation-delay:1.5s; }
+.slide.divider.active .initline:nth-of-type(3){ animation-delay:1.85s; }
+
+/* ---------- proportion bar (slide 18) ---------- */
+.propbar { display:flex; width:100%; border:1px solid var(--line); border-radius:10px; overflow:hidden;
+  height:clamp(2.6rem,8vh,4rem); font-family:'Space Grotesk',sans-serif; }
+.propseg { display:flex; align-items:center; gap:.6rem; padding:0 clamp(.7rem,1.8vw,1.4rem); overflow:hidden; white-space:nowrap; }
+.propseg .pl { font-weight:600; font-size:clamp(.8rem,1.6vw,1.15rem); }
+.propseg .pc { font-family:'JetBrains Mono',monospace; font-weight:400; font-size:var(--small-size); opacity:.85; }
+.propseg.plan { flex:0 0 80%; background:var(--accent); color:#fff; }
+.propseg.build { flex:0 0 20%; background:var(--paper2); color:var(--muted); }
+
+@media (prefers-reduced-motion:reduce){
+  .slide.divider .typed{ width:5ch; animation:none; }
+  .slide.divider .cur2{ animation:none; }
+  .slide.divider.active .initline{ animation:none; }
+  .initline{ opacity:1; }
+}
+
+/* ---------- tips grid (2x2) ---------- */
+.tipgrid { display:grid; grid-template-columns:repeat(2,1fr); gap:clamp(.6rem,1.5vw,1.1rem); }
+@media (max-width:680px){ .tipgrid{ grid-template-columns:1fr; } }
+.tiptext { font-size:clamp(.78rem,1.35vw,1.02rem); color:var(--muted); line-height:1.42; max-width:none; }
+.tiptext b { color:var(--ink); font-weight:600; }
+
+/* ---------- eda chart cards (2x2) ---------- */
+.chartgrid { display:grid; grid-template-columns:repeat(2,1fr); gap:clamp(.6rem,1.5vw,1.1rem); }
+@media (max-width:680px){ .chartgrid{ grid-template-columns:1fr; } }
+.chartcard { border:1px solid var(--line); border-radius:10px; background:var(--card);
+  padding:clamp(.6rem,1.4vw,1rem); display:flex; flex-direction:column; gap:.45rem; }
+.chartcard svg { width:100%; height:auto; max-height:clamp(78px,14vh,148px); display:block; }
+.chartcap { font-family:'JetBrains Mono',monospace; font-size:var(--small-size); color:var(--muted); }
+.chartcap b { color:var(--ink); font-weight:600; }
+
+/* ---------- mini slide-deck cards (slide 34) ---------- */
+.deckcards { display:grid; grid-template-columns:repeat(4,1fr); gap:clamp(.5rem,1.4vw,1rem); }
+@media (max-width:760px){ .deckcards{ grid-template-columns:repeat(2,1fr); } }
+.deckcard { aspect-ratio:16/10; border:1px solid var(--line); border-radius:8px; background:var(--card);
+  padding:clamp(.5rem,1.1vw,.8rem); display:flex; flex-direction:column; gap:.32rem;
+  box-shadow:0 6px 16px rgba(0,0,0,.05); overflow:hidden; }
+.deckcard .dk { font-family:'JetBrains Mono',monospace; font-size:clamp(.46rem,.72vw,.62rem);
+  letter-spacing:.1em; text-transform:uppercase; color:var(--accent); }
+.deckcard .dt { font-family:'Space Grotesk',sans-serif; font-weight:600; line-height:1.12;
+  font-size:clamp(.62rem,1vw,.88rem); color:var(--ink); }
+.deckcard .bar { height:clamp(3px,.55vw,5px); border-radius:2px; background:var(--line); }
+.deckcard .bar.s { width:62%; }
+.deckcard .mini { margin-top:auto; display:flex; align-items:flex-end; gap:clamp(2px,.4vw,4px); height:44%; }
+.deckcard .mini i { flex:1; background:var(--accent); opacity:.85; border-radius:1px; }
+
+/* ---------- install cards (last slide) ---------- */
+.installs { display:grid; grid-template-columns:repeat(2,1fr); gap:clamp(.6rem,1.5vw,1.1rem); }
+@media (max-width:620px){ .installs{ grid-template-columns:1fr; } }
+.icard { border:1px solid var(--line); border-radius:10px; background:var(--card);
+  padding:clamp(.8rem,1.6vw,1.3rem); display:flex; flex-direction:column; gap:clamp(.25rem,.8vh,.45rem); min-width:0; }
+.icard .iname { font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:clamp(1rem,1.9vw,1.35rem); line-height:1.1; }
+.icard .ivendor { font-family:'JetBrains Mono',monospace; font-size:var(--small-size); color:var(--faint); letter-spacing:.05em; }
+.icard .iurl { font-family:'JetBrains Mono',monospace; font-size:clamp(.72rem,1.2vw,.92rem); color:var(--blue); overflow-wrap:anywhere; margin-top:.1rem; margin-bottom:.15rem; }
+.ios-list { display:flex; flex-direction:column; gap:.32rem; margin-top:auto; }
+.ios { display:flex; gap:.55rem; align-items:baseline; font-family:'JetBrains Mono',monospace;
+  font-size:clamp(.66rem,1.05vw,.82rem); background:var(--paper2); border:1px solid var(--line); border-radius:6px; padding:.3rem .55rem; line-height:1.35; }
+.ios .os { color:var(--accent); font-weight:600; flex:0 0 auto; min-width:2.4ch; text-transform:uppercase; font-size:.92em; }
+.ios .cmd { color:var(--muted); overflow-wrap:anywhere; }
+.ihead { display:flex; align-items:center; gap:.65rem; }
+.ilogo { width:clamp(1.7rem,3vw,2.3rem); height:clamp(1.7rem,3vw,2.3rem); flex:0 0 auto; display:grid; place-items:center; }
+.ilogo svg { width:100%; height:100%; display:block; }
+.ihead .txt { display:flex; flex-direction:column; min-width:0; }
+
+/* ---------- chrome ---------- */
+.progress { position:fixed; top:0; left:0; height:3px; background:var(--accent); width:0; z-index:50; transition:width .3s ease; }
+.counter { position:fixed; bottom:clamp(.9rem,2.5vh,1.7rem); right:clamp(1.2rem,3vw,2.4rem); z-index:50; font-family:'JetBrains Mono',monospace; font-size:var(--small-size); color:var(--muted); }
+.counter b { color:var(--accent); }
+.hint { position:fixed; bottom:clamp(.9rem,2.5vh,1.7rem); left:clamp(1.2rem,3vw,2.4rem); z-index:50; font-family:'JetBrains Mono',monospace; font-size:var(--small-size); color:var(--faint); }
+.brand { position:fixed; top:clamp(.9rem,2.5vh,1.6rem); left:clamp(1.2rem,3vw,2.4rem); z-index:50; font-family:'JetBrains Mono',monospace; font-size:var(--small-size); color:var(--faint); letter-spacing:.12em; }
+
+/* speaker notes overlay */
+.notes-panel { position:fixed; left:0; right:0; bottom:0; z-index:60; background:rgba(250,248,243,.98); border-top:2px solid var(--accent); padding:clamp(.9rem,2.2vw,1.6rem) clamp(1.2rem,4vw,3rem); transform:translateY(110%); transition:transform .35s ease; max-height:42vh; overflow:auto; box-shadow:0 -12px 40px rgba(0,0,0,.12); }
+.notes-panel.open { transform:translateY(0); }
+.notes-panel h4 { font-family:'JetBrains Mono',monospace; color:var(--accent); font-size:var(--small-size); letter-spacing:.15em; text-transform:uppercase; margin-bottom:.5rem; }
+.notes-panel p { font-size:clamp(.85rem,1.5vw,1.1rem); color:var(--ink); max-width:90ch; }
+
+/* reveal animation */
+.reveal { opacity:0; transform:translateY(16px); transition:opacity .6s ease, transform .6s ease; }
+.slide.active .reveal { opacity:1; transform:none; }
+.slide.active .reveal:nth-child(2){ transition-delay:.10s; }
+.slide.active .reveal:nth-child(3){ transition-delay:.22s; }
+.slide.active .reveal:nth-child(4){ transition-delay:.34s; }
+.slide.active .reveal:nth-child(5){ transition-delay:.46s; }
+.cursor { display:inline-block; width:.5ch; height:.92em; background:var(--accent); margin-left:.14em; vertical-align:-.06em; animation:blink 1.1s steps(2) infinite; }
+@keyframes blink { 50%{opacity:0;} }
+
+@media (max-height:780px){ :root{ --content-gap:clamp(.55rem,1.8vh,1.3rem); --h2-size:clamp(1.4rem,3.4vw,2.3rem);} .tokenband p{ line-height:1.34;} .tokenband{ padding-block:clamp(.6rem,1.4vw,.9rem);} .chips{ margin-top:.3rem;} .flow{ gap:clamp(.25rem,.7vh,.5rem);} .arrow{ font-size:clamp(.85rem,1.5vw,1.15rem);} .ios{ padding:.22rem .5rem;} .ios-list{ gap:.24rem;} .icard{ gap:.22rem; padding:clamp(.65rem,1.4vw,1.1rem);} .installs{ gap:clamp(.5rem,1.2vw,.9rem);} }
+@media (max-height:600px){ :root{ --slide-padding:clamp(1rem,3vw,2rem);} .hint{ display:none;} }
+@media (max-width:600px){ :root{ --title-size:clamp(2rem,11vw,3.4rem);} }
+@media (prefers-reduced-motion:reduce){ *,*::before,*::after{ animation-duration:.01ms!important; transition-duration:.2s!important;} html{ scroll-behavior:auto;} .cursor{ animation:none;} .strike::after{ transition:none; transform:scaleX(1);} }
+</style>
+</head>
+<body>
+
+<div class="progress" id="progress"></div>
+<div class="brand">chats // cli</div>
+<div class="counter"><b id="cur">01</b> / <span id="total">01</span></div>
+<div class="hint">&larr; &rarr; navigate &middot; N notes &middot; F fullscreen</div>
+
+<!-- ============ SLIDE 1 — INTRO ============ -->
+<section class="slide section-fill" data-notes="Open the room. The big shift this hour is agentic everything. We moved from chatting with a model and copying answers back, to handing a tool the keys so it does the work itself. Title the talk Chats vs CLI. Set up the through-line, the same model can either answer you or act for you, and acting is where research work gets done. Keep it warm, ask who has used an AI terminal before.">
+  <div class="slide-content">
+    <div class="kicker reveal">the shift into agentic everything</div>
+    <h1 class="reveal"><span class="strike">Chats</span> <span class="muted" style="font-family:'Newsreader',serif;font-weight:400;font-style:italic;">vs</span> <span class="accent">CLI</span><span class="cursor"></span></h1>
+    <p class="lede reveal">We stopped asking the model for answers and started handing it the keys. Same intelligence, but now it reads your files, runs your code and does the work. This is agentic everything.</p>
+    <div class="tag reveal">from talking to delegating</div>
+    <div class="meta reveal" style="margin-top:.3rem">AI terminals for research &amp; data science &middot; built slide by slide</div>
+  </div>
+</section>
+
+<!-- ============ SLIDE 2 — CHATS VS CLI, PROS & CONS ============ -->
+<section class="slide" data-notes="The honest scorecard. Chats are the web tools they already know, zero setup and safe, but blind to their files and slow because every step routes through them. The CLI agent reads the real files and runs the real code, closes its own loop, but it needs setup, it can act on the machine so review matters, and it costs more. Land the point, neither is wrong, they fit different jobs, and data work lives on the CLI side.">
+  <div class="slide-content">
+    <div class="kicker reveal">slide two &middot; the honest scorecard</div>
+    <h2 class="reveal">Chats vs CLI, the trade</h2>
+
+    <div class="versus full reveal">
+      <!-- CHATS — the muted, old way -->
+      <article class="vpanel vpanel--chats">
+        <header class="vhead">
+          <span class="vlabel">the old way</span>
+          <h3 class="vname">Chats</h3>
+          <span class="vsub">claude.ai &middot; chatgpt.com</span>
+        </header>
+        <ul class="vlist">
+          <li class="pro">Zero setup, open a tab and go</li>
+          <li class="pro">Great for quick questions and explaining</li>
+          <li class="pro">Cannot touch your machine, fully safe</li>
+          <li class="con">Blind to your files, you paste samples</li>
+          <li class="con">You carry every result back by hand</li>
+          <li class="con">Forgets the project between chats</li>
+        </ul>
+      </article>
+
+      <div class="vaxis" aria-hidden="true"><span>vs</span></div>
+
+      <!-- CLI — the accent, new way -->
+      <article class="vpanel vpanel--cli">
+        <header class="vhead">
+          <span class="vlabel">the new way</span>
+          <h3 class="vname">CLI</h3>
+          <span class="vsub">claude code &middot; codex &middot; antigravity</span>
+        </header>
+        <ul class="vlist">
+          <li class="pro">Reads your real files and runs your code</li>
+          <li class="pro">Closes its own loop, fixes its own errors</li>
+          <li class="pro">Knows the project, scales to big tasks</li>
+          <li class="con">Needs install and a sign-in</li>
+          <li class="con">Acts on your machine, review the plan</li>
+          <li class="con">Costs more, free limits are tighter</li>
+        </ul>
+      </article>
+    </div>
+
+    <p class="reveal muted" style="font-size:var(--small-size)">Neither is wrong. Quick thinking lives in chat. Real data work lives on the CLI.</p>
+  </div>
+</section>
+
+<!-- ============ SLIDE 3 — TIERS, PRICING & TOKENS ============ -->
+<section class="slide" data-notes="The money slide. Two of the three let you start free, so nobody is locked out today. Codex is free through any ChatGPT account and Antigravity is free with a Google account, both tight but real. Claude Code has no free tier, it starts at twenty dollars a month, that is why we follow along on the free ones. Paid plans buy a bigger bucket. The API meters per token. Then explain tokens plainly, a token is about four characters, you pay for input and output both, plans give a bucket and the API counts every one. Flag it hard, these numbers move monthly, verified June 2026, check before you commit.">
+  <div class="slide-content">
+    <div class="kicker reveal">slide three &middot; tiers, pricing &amp; tokens</div>
+    <h2 class="reveal">Costs</h2>
+
+    <div class="tiers full reveal">
+      <article class="tcard">
+        <header><h3>Claude Code</h3><span class="vendor">anthropic</span></header>
+        <ul class="tlist">
+          <li><span class="tname">Free</span><span class="tval none">no Claude Code</span></li>
+          <li><span class="tname">Pro</span><span class="tval">$20<i>/mo</i></span></li>
+          <li><span class="tname">Max</span><span class="tval">from $100<i>/mo</i></span></li>
+          <li><span class="tname">API</span><span class="tval">per token</span></li>
+        </ul>
+        <p class="tmodel">sonnet 4.6 &middot; opus</p>
+      </article>
+
+      <article class="tcard lead">
+        <header><h3>Codex</h3><span class="vendor">openai</span></header>
+        <ul class="tlist">
+          <li><span class="tname">Free</span><span class="tval free">$0 &middot; included</span></li>
+          <li><span class="tname">Plus</span><span class="tval">$20<i>/mo</i></span></li>
+          <li><span class="tname">Pro</span><span class="tval">from $100<i>/mo</i></span></li>
+          <li><span class="tname">API</span><span class="tval">per token</span></li>
+        </ul>
+        <p class="tmodel">gpt-5.5 &middot; chatgpt login</p>
+      </article>
+
+      <article class="tcard lead">
+        <header><h3>Antigravity</h3><span class="vendor">google &middot; was gemini cli</span></header>
+        <ul class="tlist">
+          <li><span class="tname">Free</span><span class="tval free">~20<i>/day</i></span></li>
+          <li><span class="tname">AI Pro</span><span class="tval">$20<i>/mo</i></span></li>
+          <li><span class="tname">AI Ultra</span><span class="tval">from $100<i>/mo</i></span></li>
+          <li><span class="tname">Credits</span><span class="tval">top up</span></li>
+        </ul>
+        <p class="tmodel">gemini flash &middot; pro &middot; agy</p>
+      </article>
+    </div>
+
+    <div class="tokenband full reveal">
+      <h4>What's a token</h4>
+      <div>
+        <p>A token is a chunk of text, about four characters or three quarters of a word. The model reads and writes in tokens and you pay for both directions, what you send and what comes back. A plan hands you a bucket of them, the API counts every one.</p>
+        <div class="chips"><span class="chip">clean</span><span class="chip">the</span><span class="chip">data</span><span class="chip">set</span><span class="chip sum">&asymp; 4 tokens in, more come back</span></div>
+      </div>
+    </div>
+
+    <div class="meta reveal">prices and limits move monthly &middot; verified june 2026 &middot; check before you commit</div>
+  </div>
+</section>
+
+<!-- ============ SLIDE 4 — SUBSIDIZED END USERS VS API ============ -->
+<section class="slide" data-notes="The economics. The flat plan you buy is a loss leader. Altman said on the record they lose money on the $200 ChatGPT Pro plan because people use it more than expected. Anthropic added weekly rate caps after single users ran tens of thousands of dollars of usage on a $200 plan. The relatable contrast, a $20 Pro plan covers a normal month of work, while Anthropic's own published figure puts Claude Code at about $13 a day and $150 to $250 a month per developer on the API. So roughly ten times the flat fee for the same month, and that gap is the subsidy. The API is not sold at a loss, it just meters reality with no ceiling, so heavy use dwarfs any flat fee. Rate limits are the leash that keeps the subscription bet solvable. The $150 to $250 figure is Anthropic-published and solid, re-verify prices before presenting.">
+  <div class="slide-content">
+    <div class="kicker reveal">slide four &middot; end users vs the api</div>
+    <h2 class="reveal">You're subsidized</h2>
+    <p class="reveal lede" style="margin:0">The plan you buy is a loss leader. The provider eats the cost at the top end and rate limits keep the bet solvable. The API subsidizes nothing, it meters every token, so heavy use dwarfs the flat fee.</p>
+
+    <div class="costgap full reveal">
+      <figure class="cgside sub">
+        <span class="cglabel">on a plan</span>
+        <span class="cgfig">$20<span style="font-size:.32em;font-weight:400;color:var(--faint)">/mo</span></span>
+        <span class="cgnote">flat fee, capped by rate limits</span>
+      </figure>
+      <div class="cgx"><b>&asymp; 10&times;</b><small>same month</small></div>
+      <figure class="cgside api">
+        <span class="cglabel">on the api</span>
+        <span class="cgfig">~$200<span style="font-size:.32em;font-weight:400;color:var(--faint)">/mo</span></span>
+        <span class="cgnote">metered, about $13 a day in use</span>
+      </figure>
+    </div>
+    <div class="cgcap reveal">anthropic's own figure &middot; claude code runs ~$150 to $250 a month per developer on the api</div>
+
+    <div class="quote reveal">
+      <p>"we are currently losing money on openai pro subscriptions, people use it much more than we expected."</p>
+      <cite>Sam Altman, OpenAI &middot; and Anthropic added rate caps after single users burned tens of thousands on a $200 plan</cite>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SLIDE 5 — OPTIMIZING USAGE ============ -->
+<section class="slide" data-notes="The practical skill that saves money and limits. Three levers. Context, every token you keep in the window is paid for again on the next turn, so keep it lean, scope the task and start fresh when it drifts, and lean on plan files and CLAUDE.md instead of re-pasting the same background. Models, match the model to the job, a cheap fast model like Claude Haiku costs near $1 a million tokens against $5 for a flagship and a small model that nails the task beats a big one you wait on. Usage limits, plans cap you by rate and by the week, each parallel agent carries its own context so they multiply tokens fast, three at once is about seven times one, save them for big splittable jobs and use a single agent otherwise, and approving the plan before it runs stops you spending a run on the wrong direction. Tie it back, the clearest ask is the cheapest one, planning well is how you stretch any plan.">
+  <div class="slide-content">
+    <div class="kicker reveal">slide five &middot; context, models, limits</div>
+    <h2 class="reveal">Optimizing your usage</h2>
+
+    <div class="optgrid full reveal">
+      <article class="ocard">
+        <header class="ohead"><span class="onum">01</span><h3>Context</h3></header>
+        <ul class="olist">
+          <li>Every token you keep is <b>paid again</b> next turn, so keep it lean</li>
+          <li>Scope the task, start <b>fresh</b> when it drifts</li>
+          <li>Lean on plan files and CLAUDE.md, do not re-paste background</li>
+        </ul>
+      </article>
+
+      <article class="ocard">
+        <header class="ohead"><span class="onum">02</span><h3>Models</h3></header>
+        <ul class="olist">
+          <li><b>Match the model</b> to the job, cheap for routine, flagship for hard reasoning</li>
+          <li>A small fast model costs a <b>fraction</b>, near $1 a million tokens against $5</li>
+          <li>A small model that nails it beats a big one you wait on</li>
+        </ul>
+      </article>
+
+      <article class="ocard">
+        <header class="ohead"><span class="onum">03</span><h3>Limits</h3></header>
+        <ul class="olist">
+          <li>Plans cap you by <b>rate and by week</b>, so do not waste runs</li>
+          <li>Save <b>parallel agents</b> for big jobs, three at once burns near seven times the tokens</li>
+          <li>Approve the <b>plan</b> before it runs, a wrong guess then costs nothing</li>
+        </ul>
+      </article>
+    </div>
+
+    <p class="reveal muted" style="font-size:var(--small-size)">The clearest ask is the cheapest one. Planning well is how you stretch any plan.</p>
+  </div>
+</section>
+
+<!-- ============ SLIDE 6 — OVERVIEW: MAKE IT YOURS ============ -->
+<section class="slide" data-notes="The section opener. Three things turn a generic terminal agent into yours. Agents are specialized workers you can run in parallel. Skills are reusable expertise you invoke by name. Memory is what it carries about you and about the work so you stop repeating yourself. Tease the last idea, each of these lives either in your home folder for every project or inside the project itself, and we go deep on that global versus local split on the memory slide. The next three slides take each one in turn.">
+  <div class="slide-content">
+    <div class="kicker reveal">slide six &middot; make it yours</div>
+    <h2 class="reveal">Agents, skills and memory</h2>
+    <p class="reveal lede" style="margin:0">Three things turn a generic terminal agent into yours.</p>
+
+    <div class="optgrid full reveal">
+      <article class="ocard">
+        <header class="ohead"><span class="onum">01</span><h3>Agents</h3></header>
+        <ul class="olist">
+          <li>Specialized workers, each with its <b>own context</b></li>
+          <li>Run several <b>in parallel</b> on independent work</li>
+        </ul>
+      </article>
+      <article class="ocard">
+        <header class="ohead"><span class="onum">02</span><h3>Skills</h3></header>
+        <ul class="olist">
+          <li>Reusable expertise you <b>invoke by name</b></li>
+          <li>Written <b>once</b>, reused everywhere</li>
+        </ul>
+      </article>
+      <article class="ocard">
+        <header class="ohead"><span class="onum">03</span><h3>Memory</h3></header>
+        <ul class="olist">
+          <li>What it remembers about <b>you and the work</b></li>
+          <li>So you <b>stop repeating</b> yourself</li>
+        </ul>
+      </article>
+    </div>
+
+    <div class="meta reveal">each one lives in two places &middot; your home folder for every project, or the project itself &middot; more at memory</div>
+  </div>
+</section>
+
+<!-- ============ SLIDE 7 — AGENTS ============ -->
+<section class="slide" data-notes="Agents in depth. A subagent is a worker with its own context window, so it keeps the heavy reading out of your main thread and hands back the conclusion, not the file dump. You can run several in parallel on independent parts, and the wall clock is the slowest one, not the sum. Reach for them on wide searches, multi-angle review and big fan-out jobs. Show the shape, one orchestrator fans out to parallel agents then a synthesis step pulls it together. Per tool, Claude Code has subagents, Antigravity adds async multi-agent orchestration, Codex runs parallel agents too. Tie back to cost, each agent carries its own context so they multiply tokens, save them for big splittable jobs.">
+  <div class="slide-content">
+    <div class="kicker reveal">slide seven &middot; agents</div>
+    <h2 class="reveal">Agents, workers with their own context</h2>
+
+    <div class="split full reveal">
+      <ul class="olist">
+        <li>Its own <b>context window</b> keeps noise out of your main thread</li>
+        <li>You get the <b>conclusion</b> back, not the file dump</li>
+        <li>Run several <b>in parallel</b>, the wall clock is the slowest one</li>
+        <li>Reach for them on <b>wide search, review and big fan-out</b> jobs</li>
+      </ul>
+      <div class="flow" style="flex-direction:column">
+        <div class="node hub">orchestrator</div>
+        <div class="arrow">&darr;</div>
+        <div class="fan" style="flex-direction:row">
+          <div class="node">search</div>
+          <div class="node">review</div>
+          <div class="node">tests</div>
+        </div>
+        <div class="arrow">&darr;</div>
+        <div class="node hub">synthesis</div>
+      </div>
+    </div>
+
+    <p class="reveal muted" style="font-size:var(--small-size);margin:0">Each agent carries its own context, so parallel agents multiply tokens. Save them for big splittable jobs.</p>
+    <div class="meta reveal">claude code subagents &middot; antigravity async orchestration &middot; codex parallel agents</div>
+  </div>
+</section>
+
+<!-- ============ SLIDE 8 — SKILLS ============ -->
+<section class="slide" data-notes="Skills in depth. A skill is a saved playbook of expertise, written once and reused forever. You invoke it by name with a slash command, or it triggers on the right task. Examples, a writing style skill, a SQL skill, a slide builder. The real win is you build your own and share it with your lab, so everyone works the same way. Seed the global versus local idea here, a skill lives either in your home folder for every project or in the project itself. Per tool, Claude Code has skills, Antigravity calls them plugins, Codex is lighter today.">
+  <div class="slide-content">
+    <div class="kicker reveal">slide eight &middot; skills</div>
+    <h2 class="reveal">Skills, expertise you invoke by name</h2>
+
+    <div class="split full reveal">
+      <ul class="olist">
+        <li>A skill is a <b>saved playbook</b>, written once and reused</li>
+        <li>Invoke it with a <b>slash command</b>, or it triggers on the right task</li>
+        <li>A writing style skill, a SQL skill, a slide builder, all examples</li>
+        <li><b>Build your own</b> and share it with your lab</li>
+      </ul>
+      <div class="term">
+        <span class="l p">/sql-helper write the churn query</span>
+        <span class="l in c">&#8627; runs your saved SQL playbook</span>
+        <hr class="hr">
+        <span class="l"><span class="path">~/skills/</span> <span class="c"># global, every project</span></span>
+        <span class="l"><span class="path">./skills/</span> <span class="c"># local, this project</span></span>
+      </div>
+    </div>
+
+    <div class="meta reveal">claude code skills &middot; antigravity plugins &middot; codex lighter today</div>
+  </div>
+</section>
+
+<!-- ============ SLIDE 9 — MEMORY: GLOBAL VS LOCAL ============ -->
+<section class="slide" data-notes="Memory in depth, the global versus local split. Two layers. Global memory lives in your home config and holds who you are and how you like to work, every project inherits it. Project memory lives with the project and holds the goal, the stack and the conventions, it travels with the repo. When they disagree, project beats global, the specific layer wins. Beyond those plain files there is a durable memory folder, an index plus one fact per file, recalled automatically across sessions so you stop repeating yourself. Per tool the file names differ, CLAUDE.md, AGENTS.md and friends, but the idea is the same everywhere.">
+  <div class="slide-content">
+    <div class="kicker reveal">slide nine &middot; memory &middot; global vs local</div>
+    <h2 class="reveal">Memory, global vs local</h2>
+
+    <div class="versus full reveal">
+      <article class="vpanel">
+        <header class="vhead">
+          <span class="vlabel">every project</span>
+          <h3 class="vname">Global</h3>
+          <span class="vsub">~/ home config</span>
+        </header>
+        <ul class="vlist">
+          <li class="pro">Who you are and how you work</li>
+          <li class="pro">Conventions you want everywhere</li>
+        </ul>
+      </article>
+      <div class="vaxis" aria-hidden="true"><span>vs</span></div>
+      <article class="vpanel">
+        <header class="vhead">
+          <span class="vlabel">this work</span>
+          <h3 class="vname">Project</h3>
+          <span class="vsub">./ with the repo</span>
+        </header>
+        <ul class="vlist">
+          <li class="pro">The goal, the stack, the conventions here</li>
+          <li class="pro">Travels with the project</li>
+        </ul>
+      </article>
+    </div>
+
+    <div class="split full reveal" style="align-items:center">
+      <p class="muted" style="font-size:var(--small-size);margin:0">Project beats global, the specific layer wins. Beyond these files a durable memory folder keeps one fact per file and recalls them automatically.</p>
+      <div class="term">
+        <span class="l"><span class="path">~/memory/</span></span>
+        <span class="l in"><span class="a">MEMORY.md</span> <span class="c"># the index</span></span>
+        <span class="l in">writing-style.md</span>
+        <span class="l in">project-goal.md</span>
+      </div>
+    </div>
+
+    <div class="meta reveal">file names differ per tool &middot; CLAUDE.md, AGENTS.md and friends &middot; same idea everywhere</div>
+  </div>
+</section>
+
+<!-- ============ SLIDE 10 — WORKED EXAMPLE: YOUR DATA WAREHOUSE ============ -->
+<section class="slide" data-notes="Make it concrete with a data warehouse. The cast on the left. Skills are your repeatable know-how, a Snowflake SQL skill that writes correct window and QUALIFY queries, plus an analysis voice skill for the writeup. Agents are parallel workers, one profiles the tables, another runs data quality checks, at the same time. Memory is the durable context, the warehouse schema, the grain of each table, your naming and past decisions, so it never re-asks. The pipeline on the right shows them interacting on one ask. You ask what drove churn last quarter. Memory fills in the schema and grains. The SQL skill writes the query. Agents profile and check the tables in parallel. You get a chart and a takeaway in your voice. The one line to land, memory sets the context, skills do the repeatable work, agents cover ground at once, and you steer the whole thing.">
+  <div class="slide-content">
+    <div class="kicker reveal">slide ten &middot; a worked example</div>
+    <h2 class="reveal">In your data warehouse</h2>
+
+    <div class="split full reveal">
+      <ul class="olist">
+        <li><b>Skills</b> &middot; a Snowflake SQL skill that writes the window and QUALIFY queries, an analysis voice skill for the writeup</li>
+        <li><b>Agents</b> &middot; parallel workers, one profiles the tables, one runs data quality checks</li>
+        <li><b>Memory</b> &middot; the schema, each table's grain, your naming and past decisions, so it never re-asks</li>
+      </ul>
+      <div class="flow" style="flex-direction:column">
+        <div class="node">you ask &middot; what drove churn last quarter</div>
+        <div class="arrow">&darr;</div>
+        <div class="node"><span class="a">memory</span> &middot; schema + grains</div>
+        <div class="arrow">&darr;</div>
+        <div class="node"><span class="a">skill</span> &middot; writes the query</div>
+        <div class="arrow">&darr;</div>
+        <div class="node"><span class="a">agents</span> &middot; profile + QA, in parallel</div>
+        <div class="arrow">&darr;</div>
+        <div class="node hub">chart + takeaway, in your voice</div>
+      </div>
+    </div>
+
+    <p class="reveal muted" style="font-size:var(--small-size);margin:0">Memory sets the context, skills do the repeatable work, agents cover ground at once, and you steer.</p>
+  </div>
+</section>
+
+<!-- ============ SLIDE 11 — HOOKS ============ -->
+<section class="slide" data-notes="Hooks are the enforcement layer. This is the contrast with memory. Memory is please remember, which the model can still drift on. A hook is a guarantee. A hook is a small automation that fires on an event, before or after a tool runs, and the harness runs it, not the model, so it fires every single time. Two kinds. A pre hook runs before the tool and can check or block. A post hook runs after and can fix or verify. Bobby's example is the heart of it. If the agent keeps doing something you do not like, you stop asking it nicely and you set a hook. It keeps trying to push to git, a pre hook blocks that before it runs. It keeps leaving code messy, a post hook runs the formatter after every edit. You stop repeating the request and the rule runs itself. Per tool, Claude Code and Antigravity have hooks, Codex is lighter here.">
+  <div class="slide-content">
+    <div class="kicker reveal">slide eleven &middot; pre and post hooks</div>
+    <h2 class="reveal">Hooks, enforce it every time</h2>
+
+    <div class="split full reveal">
+      <ul class="olist">
+        <li>A hook is automation that fires on an <b>event</b>, before or after a tool runs</li>
+        <li>The <b>harness</b> runs it, not the model, so it fires <b>every single time</b></li>
+        <li><b>Pre</b> runs first and can check or block. <b>Post</b> runs after and can fix or verify</li>
+        <li>Asking the model to remember is a wish. A hook is a <b>guarantee</b></li>
+      </ul>
+      <div class="term">
+        <span class="l c"># it keeps trying to push to git</span>
+        <span class="l"><span class="a">PreToolUse</span> &rarr; block git push</span>
+        <hr class="hr">
+        <span class="l c"># it keeps leaving code messy</span>
+        <span class="l"><span class="a">PostToolUse</span> &rarr; run the formatter</span>
+      </div>
+    </div>
+
+    <p class="reveal muted" style="font-size:var(--small-size);margin:0">If it keeps doing something you do not like, stop repeating the request. Set a hook and the rule runs itself.</p>
+    <div class="meta reveal">claude code and antigravity have hooks &middot; codex lighter here</div>
+  </div>
+</section>
+
+<!-- ============ SLIDE 12 — TOOLS, MCP & PLUGINS ============ -->
+<section class="slide" data-notes="Tools are how the agent acts. Out of the box it can read files, write them, run code and search, those are its built-in tools. MCP, the Model Context Protocol, is a standard plug that connects external systems as new tools, so you can wire in your Snowflake warehouse, GitHub, a real browser, Slack, an internal API. Once connected the agent just sees them as more tools it can call. A plugin goes one level up, it is a packaged kit that bundles skills, agents, commands, hooks and MCP servers into one install you can share. The line to land, tools are how it acts, MCP and plugins are how you give it more to act on. Per tool, MCP works across Claude Code, Codex and Antigravity, and each has its own plugin format.">
+  <div class="slide-content">
+    <div class="kicker reveal">slide twelve &middot; tools, mcp and plugins</div>
+    <h2 class="reveal">Tools, MCP and plugins</h2>
+
+    <div class="split full reveal">
+      <ul class="olist">
+        <li><b>Tools</b> are the agent's hands, read files, run code, search, the actions it can take</li>
+        <li><b>MCP</b>, the Model Context Protocol, is a standard plug that connects external systems as new tools</li>
+        <li>Wire in your <b>warehouse, GitHub, a browser</b>, then it just calls them like any tool</li>
+        <li>A <b>plugin</b> is a packaged kit, it bundles skills, agents, hooks and MCP in one install</li>
+      </ul>
+      <div class="term">
+        <span class="l c"># built-in tools</span>
+        <span class="l">read &middot; write &middot; run &middot; search</span>
+        <hr class="hr">
+        <span class="l c"># external systems via MCP</span>
+        <span class="l"><span class="a">snowflake</span> mcp &middot; your warehouse</span>
+        <span class="l"><span class="a">github</span> mcp &middot; issues + PRs</span>
+        <span class="l"><span class="a">browser</span> mcp &middot; click a page</span>
+        <hr class="hr">
+        <span class="l"><span class="a">data-kit</span> plugin &middot; bundles a kit</span>
+      </div>
+    </div>
+
+    <p class="reveal muted" style="font-size:var(--small-size);margin:0">Tools are how it acts. MCP and plugins are how you give it more to act on.</p>
+    <div class="meta reveal">mcp works across claude code, codex and antigravity &middot; plugins per tool</div>
+  </div>
+</section>
+
+<!-- ============ SLIDE 13 — DIVIDER: /init (animated) ============ -->
+<section class="slide divider" data-notes="Section break, the visual reset. Two honest ways to start. If you already have a project with real files, run init and it explores and documents what is actually there, the build commands, the stack, the conventions. It does not invent facts, it records the ones it finds. If you are starting from a blank folder there is nothing to discover yet, so you do not init, you tell the agent your story, the goal and what you are building, and you plan and scaffold first. Then init makes sense. The work that follows either way is mostly planning.">
+  <div class="slide-content" style="align-items:center;text-align:center">
+    <div class="kicker reveal" style="justify-content:center">the work is the plan</div>
+    <div class="initterm">
+      <div class="itbar"><span class="d" style="background:#ff5f56"></span><span class="d" style="background:#ffbd2e"></span><span class="d" style="background:#27c93f"></span><span class="t">~/churn-study</span></div>
+      <div class="itbody">
+        <div class="itl"><span class="pr">&gt;</span> <span class="typed">/init</span><span class="cur2"></span></div>
+        <div class="initline"><span class="ok">&#10003;</span> reading the folder</div>
+        <div class="initline"><span class="ok">&#10003;</span> found python, snowflake, notebooks</div>
+        <div class="initline"><span class="ok">&#10003;</span> wrote <span class="fileok">CLAUDE.md</span></div>
+      </div>
+    </div>
+    <h1 class="reveal">Have a project? <span class="accent2">/init</span>.<br>Starting fresh? <span class="accent2">Tell it your story</span>.</h1>
+  </div>
+</section>
+
+<!-- ============ SLIDE 14 — TWO WAYS TO START ============ -->
+<section class="slide" data-notes="The honest fork. If you already have code, run init. The agent explores the real files and writes down the facts it finds, the build commands, the stack, the conventions. It documents, it does not invent. If you are starting blank there is nothing to discover, so you tell it your story instead, the goal and what you are building, and it helps you plan and scaffold the first files. Run init later, once something real exists for it to read.">
+  <div class="slide-content">
+    <div class="kicker reveal">slide fourteen &middot; start the project</div>
+    <h2 class="reveal">Two ways to start</h2>
+    <div class="versus full reveal">
+      <article class="vpanel vpanel--cli">
+        <header class="vhead">
+          <span class="vlabel">you have code</span>
+          <h3 class="vname">/init</h3>
+          <span class="vsub">existing project</span>
+        </header>
+        <ul class="vlist">
+          <li class="pro">It explores the real files, stack and structure</li>
+          <li class="pro">It writes down the facts it finds</li>
+          <li class="pro">It documents, it does not invent</li>
+        </ul>
+      </article>
+      <div class="vaxis" aria-hidden="true"><span>or</span></div>
+      <article class="vpanel">
+        <header class="vhead">
+          <span class="vlabel">starting blank</span>
+          <h3 class="vname">Tell your story</h3>
+          <span class="vsub">new project</span>
+        </header>
+        <ul class="vlist">
+          <li class="pro">Describe the goal and what you are building</li>
+          <li class="pro">It helps you plan and scaffold the first files</li>
+          <li class="pro">Run /init later, once something real exists</li>
+        </ul>
+      </article>
+    </div>
+    <p class="reveal muted" style="font-size:var(--small-size);margin:0">A blank folder has nothing to discover. Give it a story first, then let it document the result.</p>
+  </div>
+</section>
+
+<!-- ============ SLIDE 15 — EXPLAIN THE PROJECT ============ -->
+<section class="slide" data-notes="The brief lives in memory. You tell it the goal, the stack and the conventions once, in the project memory file, and it stops re-asking. This is the cheapest, highest leverage thing you write all project, a few lines that steer every answer. Show a short brief, goal, stack, conventions, where things live.">
+  <div class="slide-content">
+    <div class="kicker reveal">slide fifteen &middot; explain the project</div>
+    <h2 class="reveal">Tell it the project once</h2>
+    <div class="split full reveal">
+      <ul class="olist">
+        <li>The <b>goal</b>, the <b>stack</b>, the <b>conventions</b>, where things live</li>
+        <li>Write it once in <b>memory</b> and it persists across sessions</li>
+        <li>A few lines here <b>steer every answer</b> later</li>
+      </ul>
+      <div class="term">
+        <span class="l c"># CLAUDE.md</span>
+        <span class="l"><span class="a">goal</span> &middot; find churn drivers, ship a chart</span>
+        <span class="l"><span class="a">stack</span> &middot; python, snowflake, notebooks</span>
+        <span class="l"><span class="a">style</span> &middot; functions in .py, reload in nb</span>
+        <span class="l"><span class="a">data</span> &middot; never write to prod</span>
+      </div>
+    </div>
+    <p class="reveal muted" style="font-size:var(--small-size);margin:0">The cheapest, highest leverage thing you write all project.</p>
+  </div>
+</section>
+
+<!-- ============ SLIDE 16 — FOLDER STRUCTURE ============ -->
+<section class="slide" data-notes="A clear folder is a map. Keep data, code, notebooks, plans and outputs in their own places and the agent finds things without guessing. Predictable names matter more than clever ones. It will follow whatever layout you set, so set a sane one early.">
+  <div class="slide-content">
+    <div class="kicker reveal">slide sixteen &middot; folder structure</div>
+    <h2 class="reveal">Give it a map</h2>
+    <div class="split full reveal">
+      <ul class="olist">
+        <li>One <b>home</b> per kind of thing, data, code, notebooks, plans</li>
+        <li><b>Predictable names</b> beat clever ones</li>
+        <li>It <b>follows your layout</b>, so set a sane one early</li>
+      </ul>
+      <div class="term">
+        <span class="l"><span class="path">churn-study/</span></span>
+        <span class="l in">data/ <span class="c"># csvs in, never edited</span></span>
+        <span class="l in">src/ <span class="c"># functions in .py</span></span>
+        <span class="l in">notebooks/ <span class="c"># import + reload</span></span>
+        <span class="l in">plans/ <span class="c"># the written plan</span></span>
+        <span class="l in"><span class="a">CLAUDE.md</span> <span class="c"># the brief</span></span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SLIDE 17 — ASK AND RESEARCH ============ -->
+<section class="slide" data-notes="Do not let it guess. When the path is unclear it asks you clarifying questions and it researches, searching GitHub for prior art and reading the docs, before it commits to an approach. Uncertainty is cheapest to fix here, before any code exists. Better questions beat faster guesses.">
+  <div class="slide-content">
+    <div class="kicker reveal">slide seventeen &middot; when you are unsure</div>
+    <h2 class="reveal">Ask and research first</h2>
+    <div class="split full reveal">
+      <ul class="olist">
+        <li>It <b>asks before assuming</b>, you answer the forks</li>
+        <li>It <b>searches GitHub</b> for prior art and reads the docs</li>
+        <li>Uncertainty is <b>cheapest to fix</b> before any code exists</li>
+        <li><b>Better questions</b> beat faster guesses</li>
+      </ul>
+      <div class="term">
+        <span class="l c"># unsure, so it checks</span>
+        <span class="l"><span class="a">asks</span> &middot; which churn window, 30 or 90 days</span>
+        <span class="l"><span class="a">gh search</span> &middot; how others modelled this</span>
+        <span class="l"><span class="a">reads</span> &middot; the snowflake docs</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SLIDE 18 — PLANNING IS THE WORK (thesis) ============ -->
+<section class="slide" data-notes="The climax of the whole deck. The bottleneck was never typing. Most of the value is in understanding the problem and writing the plan down. Show the proportion, understanding and planning is the big block, the actual building is the small one. The habit, write the plan to a file, read it and fix it in plain English while it is cheap, then approve and let it execute. Say the line, the work is the plan, not the typing.">
+  <div class="slide-content">
+    <div class="kicker reveal">slide eighteen &middot; the one idea</div>
+    <h2 class="reveal">Planning is the work</h2>
+    <div class="propbar full reveal">
+      <div class="propseg plan"><span class="pl">understand + plan</span><span class="pc">~80%</span></div>
+      <div class="propseg build"><span class="pl">build</span><span class="pc">~20%</span></div>
+    </div>
+    <ul class="olist reveal">
+      <li>Write the plan to a <b>file</b>, not just your head</li>
+      <li><b>Read it and fix it</b> in plain English while it is cheap</li>
+      <li><b>Approve</b>, then it executes the plan you agreed on</li>
+    </ul>
+    <p class="reveal" style="font-family:'Newsreader',serif;font-style:italic;font-size:clamp(1rem,2.2vw,1.5rem);margin:0">The work is the plan, not the typing.</p>
+  </div>
+</section>
+
+<!-- ============ SLIDE 19 — BUILD AND CHECKPOINT ============ -->
+<section class="slide" data-notes="From plan to files, with a safety net. Once you approve, it scaffolds the files and folders for you. Before it starts you open an empty git repo, then commit as it works, so every step is a checkpoint. If a change goes wrong you roll back to the last good commit, and you can stop and resume any time without losing the thread. Git here is your progress cache, not a sharing tool.">
+  <div class="slide-content">
+    <div class="kicker reveal">slide nineteen &middot; build and checkpoint</div>
+    <h2 class="reveal">Build, and cache your progress</h2>
+    <div class="split full reveal">
+      <ul class="olist">
+        <li><b>Approve</b>, then it writes the files and folders</li>
+        <li>Open an <b>empty git repo</b> before it starts</li>
+        <li><b>Commit as it works</b>, every step a checkpoint</li>
+        <li><b>Roll back</b> a bad change or resume any time</li>
+      </ul>
+      <div class="term">
+        <span class="l p">git init</span>
+        <span class="l c"># ... agent writes the files ...</span>
+        <span class="l p">git commit -m "checkpoint"</span>
+        <hr class="hr">
+        <span class="l c">bad turn? <span class="a">git reset</span> to last good</span>
+      </div>
+    </div>
+    <p class="reveal muted" style="font-size:var(--small-size);margin:0">Git here is your progress cache, roll back or resume without losing the thread.</p>
+  </div>
+</section>
+
+<!-- ============ SLIDE 20 — TIPS AND TRICKS ============ -->
+<section class="slide" data-notes="Four habits that punch above their weight. One, dictate instead of type. Use Windows voice typing, the Win and H shortcut, or Wispr Flow, and speak your messy thoughts straight into the prompt. You talk far faster than you type and the model does not mind the rambling. Two, make it ask you. Tell it to ask questions about anything it does not understand before it builds, the best answers come from it interrogating you first. Three, plain web for front ends. Ask for plain HTML, CSS and JavaScript and it makes something magic, no framework rabbit hole. Four, mimic your voice. Hand it a paper or a passage you like the sound of and ask it to match the style, the writing comes out human instead of robotic.">
+  <div class="slide-content">
+    <div class="kicker reveal">slide twenty &middot; tips and tricks</div>
+    <h2 class="reveal">Tips and tricks</h2>
+    <div class="tipgrid full reveal">
+      <article class="ocard">
+        <header class="ohead"><span class="onum">01</span><h3>Dictate your thoughts</h3></header>
+        <p class="tiptext">Speak with <b>Windows voice typing (Win + H)</b> or <b>Wispr Flow</b> and send that as your prompt. You talk far faster than you type.</p>
+      </article>
+      <article class="ocard">
+        <header class="ohead"><span class="onum">02</span><h3>Make it ask you</h3></header>
+        <p class="tiptext">Tell it to <b>ask you questions</b> about anything it does not understand. Let it interrogate you before it builds.</p>
+      </article>
+      <article class="ocard">
+        <header class="ohead"><span class="onum">03</span><h3>Plain web wins</h3></header>
+        <p class="tiptext">For front ends ask for plain <b>HTML, CSS and JavaScript</b>. It makes magic with the basics and skips the framework rabbit hole.</p>
+      </article>
+      <article class="ocard">
+        <header class="ohead"><span class="onum">04</span><h3>Mimic your voice</h3></header>
+        <p class="tiptext">Hand it a <b>paper or passage you like</b> the sound of and ask it to match the style. The writing comes out human, not robotic.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SLIDE 21 — TIP 5: NOTEBOOKS, NO COPY-PASTE ============ -->
+<section class="slide" data-notes="The fifth tip, and the one that changes how you work in notebooks. Stop pasting code between cells. Ask the agent to write your functions into a .py file, then import that file in the notebook and reload it as you edit. The classic trick is importlib.reload, you import the module once, and every time the agent changes the file you reload it and the notebook picks up the new version without restarting the kernel. Your cells stay thin, the real logic lives in files that are versioned, testable and reusable across notebooks. This is the single biggest upgrade to a notebook workflow.">
+  <div class="slide-content">
+    <div class="kicker reveal">slide twenty-one &middot; tip 05</div>
+    <h2 class="reveal">Notebooks, no copy-paste</h2>
+    <div class="split full reveal">
+      <ul class="olist">
+        <li>Ask it to write functions into a <b>.py file</b>, not into cells</li>
+        <li>The notebook <b>imports and reloads</b> them, no copy-paste</li>
+        <li>Edit the file, <b>reload</b>, and the notebook picks it up live</li>
+        <li>Logic stays in <b>one place</b>, versioned and reusable</li>
+      </ul>
+      <div class="term">
+        <span class="l c"># the agent writes analysis.py</span>
+        <span class="l">def <span class="a">clean</span>(df): ...</span>
+        <span class="l">def <span class="a">plot_drivers</span>(df): ...</span>
+        <hr class="hr">
+        <span class="l c"># in your notebook</span>
+        <span class="l">import importlib, analysis</span>
+        <span class="l">importlib.<span class="a">reload</span>(analysis)</span>
+        <span class="l">df = analysis.<span class="a">clean</span>(raw)</span>
+      </div>
+    </div>
+    <p class="reveal muted" style="font-size:var(--small-size);margin:0">Cells stay thin. The real logic lives in files you can actually reuse.</p>
+  </div>
+</section>
+
+<!-- ============ SLIDE 22 — WHERE TO INSTALL ============ -->
+<section class="slide" data-notes="The closer, where to actually get one. Four options. Claude Code, the native installer from the Anthropic site or winget and brew. Codex from OpenAI, sign in with a ChatGPT account, install with npm. Cursor, an AI first editor you download from cursor.com, good for the terminal shy. Antigravity from Google, the successor to the retired Gemini CLI, an install script and the agy command. Land the closing line, whichever you pick the habit travels, the work is the plan not the typing. Prices and exact commands move, point them at the sites. Verified June 2026.">
+  <div class="slide-content">
+    <div class="kicker reveal">slide twenty-two &middot; where to go</div>
+    <h2 class="reveal">Go get one</h2>
+    <div class="installs full reveal">
+      <article class="icard">
+        <div class="ihead">
+          <span class="ilogo"><svg viewBox="0 0 24 24" stroke="#c15f3c" stroke-width="1.8" stroke-linecap="round" fill="none"><g transform="translate(12 12)"><line y1="-9.5" y2="-3.4"/><line y1="-9.5" y2="-3.4" transform="rotate(30)"/><line y1="-9.5" y2="-3.4" transform="rotate(60)"/><line y1="-9.5" y2="-3.4" transform="rotate(90)"/><line y1="-9.5" y2="-3.4" transform="rotate(120)"/><line y1="-9.5" y2="-3.4" transform="rotate(150)"/><line y1="-9.5" y2="-3.4" transform="rotate(180)"/><line y1="-9.5" y2="-3.4" transform="rotate(210)"/><line y1="-9.5" y2="-3.4" transform="rotate(240)"/><line y1="-9.5" y2="-3.4" transform="rotate(270)"/><line y1="-9.5" y2="-3.4" transform="rotate(300)"/><line y1="-9.5" y2="-3.4" transform="rotate(330)"/></g></svg></span>
+          <div class="txt"><span class="iname">Claude Code</span><span class="ivendor">anthropic</span></div>
+        </div>
+        <span class="iurl">code.claude.com</span>
+        <div class="ios-list">
+          <span class="ios"><b class="os">mac</b><span class="cmd">brew install --cask claude-code</span></span>
+          <span class="ios"><b class="os">win</b><span class="cmd">winget install Anthropic.ClaudeCode</span></span>
+          <span class="ios"><b class="os">ps</b><span class="cmd">irm claude.ai/install.ps1 | iex</span></span>
+        </div>
+      </article>
+
+      <article class="icard">
+        <div class="ihead">
+          <span class="ilogo"><svg viewBox="0 0 24 24" stroke="#0f8a6a" stroke-width="1.4" fill="none"><g transform="translate(12 12)"><ellipse rx="3" ry="8"/><ellipse rx="3" ry="8" transform="rotate(60)"/><ellipse rx="3" ry="8" transform="rotate(120)"/></g></svg></span>
+          <div class="txt"><span class="iname">Codex</span><span class="ivendor">openai</span></div>
+        </div>
+        <span class="iurl">chatgpt.com/codex</span>
+        <div class="ios-list">
+          <span class="ios"><b class="os">any</b><span class="cmd">npm i -g @openai/codex</span></span>
+          <span class="ios"><b class="os">mac</b><span class="cmd">curl install.sh | sh</span></span>
+          <span class="ios"><b class="os">ps</b><span class="cmd">irm install.ps1 | iex</span></span>
+        </div>
+      </article>
+
+      <article class="icard">
+        <div class="ihead">
+          <span class="ilogo"><svg viewBox="0 0 24 24" fill="#111418"><path d="M5 2.5 L5 18.5 L9.2 14.6 L12 21 L14.4 20 L11.7 13.8 L17.2 13.8 Z"/></svg></span>
+          <div class="txt"><span class="iname">Cursor</span><span class="ivendor">an ai-first editor</span></div>
+        </div>
+        <span class="iurl">cursor.com</span>
+        <div class="ios-list">
+          <span class="ios"><b class="os">mac</b><span class="cmd">brew install --cask cursor</span></span>
+          <span class="ios"><b class="os">win</b><span class="cmd">download the installer</span></span>
+          <span class="ios"><b class="os">ps</b><span class="cmd">winget install cursor</span></span>
+        </div>
+      </article>
+
+      <article class="icard">
+        <div class="ihead">
+          <span class="ilogo"><svg viewBox="0 0 24 24" fill="#4285f4"><path d="M12 2 C12.5 7.2 14 9 19 12 C14 15 12.5 16.8 12 22 C11.5 16.8 10 15 5 12 C10 9 11.5 7.2 12 2 Z"/></svg></span>
+          <div class="txt"><span class="iname">Antigravity</span><span class="ivendor">google &middot; was gemini cli</span></div>
+        </div>
+        <span class="iurl">antigravity.google</span>
+        <div class="ios-list">
+          <span class="ios"><b class="os">mac</b><span class="cmd">curl install.sh | bash</span></span>
+          <span class="ios"><b class="os">ps</b><span class="cmd">irm install.ps1 | iex</span></span>
+        </div>
+      </article>
+    </div>
+    <p class="reveal" style="font-family:'Newsreader',serif;font-style:italic;font-size:clamp(1rem,2.2vw,1.5rem);margin:0">Whichever you pick, the habit travels. The work is the plan, not the typing.</p>
+    <div class="meta reveal">prices and commands move &middot; the sites are the source of truth &middot; verified june 2026</div>
+  </div>
+</section>
+
+<!-- ============ SLIDE 23 — DIVIDER: workshop ============ -->
+<section class="slide divider" data-notes="Section break into the worked example, the payoff after you have a tool installed. We stop explaining how it works and build one end to end. The job is the Kaggle house prices task, predict the sale price of a home from the Ames data, train.csv in, a scored submission.csv out. Everything from here uses the habits we just covered, a clean environment, a brief in memory, functions in .py, the notebook only loads and reloads them. Keep it light, this is the watch-along.">
+  <div class="slide-content" style="align-items:center;text-align:center">
+    <div class="kicker reveal" style="justify-content:center">let's actually build one</div>
+    <h1 class="reveal">Workshop</h1>
+    <p class="reveal sub">Predict house prices from the Ames data &middot; <span class="accent2">train.csv</span> in, a scored <span class="accent2">submission.csv</span> out.</p>
+  </div>
+</section>
+
+<!-- ============ SLIDE 24 — WORKSHOP: set up a clean room ============ -->
+<section class="slide" data-notes="The setup, same habits as before aimed at a real task. First a fresh conda environment so nothing collides with your other work. Then drop the data and an empty notebook into the project folder so everything lives in one tidy place. Launch claude there and give it the job in one line, predict sale price from train.csv, and one rule, put every function in analysis.py, not the notebook. Then the notebook stays thin, it just imports the module and reloads it as the functions change. No copy-paste cells.">
+  <div class="slide-content">
+    <div class="kicker reveal">workshop &middot; project setup</div>
+    <h2 class="reveal">Set up a clean room, then point Claude at it</h2>
+    <div class="split full reveal">
+      <ul class="olist">
+        <li>A fresh <b>conda env</b> so nothing collides</li>
+        <li>Drop the <b>data and an empty notebook</b> in the folder</li>
+        <li>One rule in the prompt, <b>functions in .py, not the notebook</b></li>
+        <li>The notebook just <b>imports and reloads</b> them</li>
+      </ul>
+      <div class="term">
+        <span class="l c"># clean environment</span>
+        <span class="l"><span class="a">conda</span> create -n house-prices python=3.12</span>
+        <span class="l"><span class="a">conda</span> activate house-prices</span>
+        <hr class="hr">
+        <span class="l c"># data + empty notebook in place, then</span>
+        <span class="l"><span class="a">claude</span></span>
+        <span class="l in"><span class="path">&gt;</span> predict sale price from <span class="path">data/train.csv</span>.</span>
+        <span class="l in">&nbsp;&nbsp;put every function in <span class="path">analysis.py</span>, not the notebook.</span>
+        <hr class="hr">
+        <span class="l c"># back in the notebook</span>
+        <span class="l">import importlib, analysis</span>
+        <span class="l">importlib.<span class="a">reload</span>(analysis)</span>
+        <span class="l">df = analysis.<span class="a">clean</span>(raw)</span>
+      </div>
+    </div>
+    <p class="reveal muted" style="font-size:var(--small-size);margin:0">Same habits as before, just aimed at a real task.</p>
+  </div>
+</section>
+
+<!-- ============ SLIDE 25 — WORKSHOP: get the data + scaffold ============ -->
+<section class="slide" data-notes="The data and the skeleton, no analysis yet. You do not touch the Kaggle API. The data is already mirrored on a public GitHub repo, so you just ask Claude to clone it straight into a data folder. Then in the same breath you have it scaffold a clean data science skeleton, functions in src, plus folders that hold what the project learns over time, knowledge for what the fields mean, memory for decisions and conventions, learning for running notes, findings for results worth keeping. You watch it create the tree and read it back. This is still setup, the real work starts next.">
+  <div class="slide-content">
+    <div class="kicker reveal">workshop &middot; data + skeleton</div>
+    <h2 class="reveal">Pull the data, then scaffold the project</h2>
+    <div class="split full reveal">
+      <ul class="olist">
+        <li>The data is <b>mirrored on GitHub</b>, no Kaggle API or login</li>
+        <li>Ask it to <b>clone that into a data folder</b></li>
+        <li>Then have it <b>scaffold a clean skeleton</b>, functions in .py</li>
+        <li><b>knowledge, memory, learning, findings</b> so what it learns sticks</li>
+      </ul>
+      <div class="term">
+        <span class="l c"># one prompt, data + skeleton</span>
+        <span class="l"><span class="a">claude</span></span>
+        <span class="l in"><span class="path">&gt;</span> pull the house prices data from</span>
+        <span class="l in">&nbsp;&nbsp;<span class="path">github.com/a1441/kaggleBuffer</span> into data/,</span>
+        <span class="l in">&nbsp;&nbsp;the csvs only. then scaffold a clean</span>
+        <span class="l in">&nbsp;&nbsp;ds project, <span class="path">src/</span> for .py functions, plus</span>
+        <span class="l in">&nbsp;&nbsp;<span class="path">knowledge/ memory/ learning/ findings/</span></span>
+        <span class="l in">&nbsp;&nbsp;to capture what you learn. no analysis yet.</span>
+        <hr class="hr">
+        <span class="l"><span class="path">house-prices/</span></span>
+        <span class="l in">data/&nbsp; src/&nbsp; knowledge/</span>
+        <span class="l in">memory/&nbsp; learning/&nbsp; findings/</span>
+      </div>
+    </div>
+    <p class="reveal muted" style="font-size:var(--small-size);margin:0">Still just data and setup. The analysis comes next.</p>
+  </div>
+</section>
+
+<!-- ============ SLIDE 26 — WORKSHOP: validate + catalogue the data ============ -->
+<section class="slide" data-notes="The first real interaction, still no modelling. Two moves. First validate the pull, ask it to confirm both csvs loaded and report the shapes and columns, so you catch a bad download now and not three steps later. Then have it read the data description that ships with the data, the file that explains every field, and catalogue what matters into memory, the target column SalePrice, the heavy missing fields, anything you keep reusing. The point is you learn the data once and write it down, so next session the agent already knows it. Expect roughly train 1460 by 81, test 1459 by 80, target SalePrice, 79 features, and a short memory note written.">
+  <div class="slide-content">
+    <div class="kicker reveal">workshop &middot; know your data</div>
+    <h2 class="reveal">Check it landed, then learn the data</h2>
+    <div class="split full reveal">
+      <ul class="olist">
+        <li><b>Validate the pull</b> first, shapes and column names</li>
+        <li>It reads the <b>data description</b> that ships with the data</li>
+        <li><b>Catalogue what it learns</b> in memory, the target, the messy fields</li>
+        <li>Next session it <b>already knows your data</b></li>
+      </ul>
+      <div class="term">
+        <span class="l c"># validate the pull, then catalogue</span>
+        <span class="l"><span class="a">claude</span></span>
+        <span class="l in"><span class="path">&gt;</span> confirm <span class="path">data/train.csv</span> and <span class="path">test.csv</span></span>
+        <span class="l in">&nbsp;&nbsp;loaded, give me rows by columns. read</span>
+        <span class="l in">&nbsp;&nbsp;<span class="path">data_description.txt</span>, then write the</span>
+        <span class="l in">&nbsp;&nbsp;target and key fields to <span class="path">memory/</span> so we</span>
+        <span class="l in">&nbsp;&nbsp;reuse it. no modelling yet.</span>
+        <hr class="hr">
+        <span class="l c"># what you expect back</span>
+        <span class="l">train 1460 x 81 &middot; test 1459 x 80</span>
+        <span class="l">target <span class="a">SalePrice</span> &middot; 79 features</span>
+        <span class="l">wrote <span class="path">memory/data.md</span></span>
+      </div>
+    </div>
+    <p class="reveal muted" style="font-size:var(--small-size);margin:0">Learn the data once, write it down, reuse it every session.</p>
+  </div>
+</section>
+
+<!-- ============ SLIDE 27 — WORKSHOP: explore, plan first ============ -->
+<section class="slide" data-notes="Exploration, and you plan it the same way you plan everything else. Do not let it dive into code. Ask for an eda plan in plan mode, distributions, missing values, the target, the correlations, and have it propose the steps and write nothing yet. You read the plan first. Reshaping it here costs nothing, fixing it after the code exists costs time. Same thesis as before, the plan is the work.">
+  <div class="slide-content">
+    <div class="kicker reveal">workshop &middot; explore the data</div>
+    <h2 class="reveal">Explore the data, plan it first</h2>
+    <div class="split full reveal">
+      <ul class="olist">
+        <li>Run it in <b>plan mode</b>, no code yet</li>
+        <li>It proposes the <b>exploration steps</b>, you read them first</li>
+        <li>Cheap to <b>reshape here</b>, before any work happens</li>
+        <li>Same habit as before, the <b>plan is the work</b></li>
+      </ul>
+      <div class="term">
+        <span class="l c"># explore, but plan it first</span>
+        <span class="l"><span class="a">claude</span></span>
+        <span class="l in"><span class="path">&gt;</span> <span class="path">/plan</span> an eda for the house prices data.</span>
+        <span class="l in">&nbsp;&nbsp;distributions, missing values, the target,</span>
+        <span class="l in">&nbsp;&nbsp;top correlations with SalePrice. propose</span>
+        <span class="l in">&nbsp;&nbsp;the steps, write nothing yet.</span>
+        <hr class="hr">
+        <span class="l c"># it proposes</span>
+        <span class="l">1 shape, dtypes, missing per column</span>
+        <span class="l">2 SalePrice distribution and skew</span>
+        <span class="l">3 numeric vs categorical split</span>
+        <span class="l">4 top correlations with the target</span>
+      </div>
+    </div>
+    <p class="reveal muted" style="font-size:var(--small-size);margin:0">You read the plan before a single line of code exists.</p>
+  </div>
+</section>
+
+<!-- ============ SLIDE 28 — WORKSHOP: finalize the plan, execute ============ -->
+<section class="slide" data-notes="Now you finalize and run. You add the one or two things it missed, take the log of the sale price because it is skewed, flag the outliers, then you approve. It executes the plan and writes the functions into eda.py, not into the notebook. Back in the notebook you import the module and call one function, and you get the whole report, the summary stats and the charts, from code you can rerun and reuse. This is the py plus reload habit paying off on a real task.">
+  <div class="slide-content">
+    <div class="kicker reveal">workshop &middot; finalize and run</div>
+    <h2 class="reveal">Add what it missed, then run it</h2>
+    <div class="split full reveal">
+      <ul class="olist">
+        <li><b>Add what it missed</b>, log the target, flag outliers</li>
+        <li><b>Approve</b>, and it runs the whole plan</li>
+        <li>Functions land in <b>eda.py</b>, not the notebook</li>
+        <li>The notebook <b>calls one function</b> for the full report</li>
+      </ul>
+      <div class="term">
+        <span class="l c"># add what it missed</span>
+        <span class="l in"><span class="path">&gt;</span> also take the log of SalePrice and</span>
+        <span class="l in">&nbsp;&nbsp;flag outliers. looks good, go.</span>
+        <hr class="hr">
+        <span class="l c"># the finalized plan it runs</span>
+        <span class="l">1 distributions and missing values</span>
+        <span class="l">2 log SalePrice, it is skewed&nbsp;&nbsp;<span class="a">+ new</span></span>
+        <span class="l">3 numeric vs categorical</span>
+        <span class="l">4 correlations with the target</span>
+        <span class="l">5 flag outliers&nbsp;&nbsp;<span class="a">+ new</span></span>
+        <hr class="hr">
+        <span class="l c"># it writes eda.py, then you call</span>
+        <span class="l">eda.<span class="a">report</span>(train) <span class="c"># stats + charts</span></span>
+      </div>
+    </div>
+    <p class="reveal muted" style="font-size:var(--small-size);margin:0">One call, the full report. The logic stays in a file you can rerun.</p>
+  </div>
+</section>
+
+<!-- ============ SLIDE 29 — WORKSHOP: eda charts ============ -->
+<section class="slide" data-notes="The payoff slide, what the exploration actually showed. Four pictures. The sale price is right skewed, a long tail of expensive homes, which is why you take the log and it turns into a clean bell, much friendlier to a linear model. The correlation bars show a few features carry most of the signal, overall quality first, then living area, garage, basement, year built. The scatter of living area against price is a clear upward line. Be honest that these are illustrative sketches of the real Ames patterns, not plotted live, so nobody quotes the exact bar heights. The lesson is the shape, a skewed target and a handful of strong drivers.">
+  <div class="slide-content">
+    <div class="kicker reveal">workshop &middot; what the data says</div>
+    <h2 class="reveal">Read the distributions and the drivers</h2>
+    <div class="chartgrid full reveal">
+      <div class="chartcard">
+        <svg viewBox="0 0 220 120" role="img" aria-label="SalePrice right-skewed histogram">
+          <line x1="20" y1="100" x2="206" y2="100" stroke="#e2ddd2"/>
+          <rect x="22" y="80" width="16" height="20" fill="#0f7a4d"/>
+          <rect x="40" y="52" width="16" height="48" fill="#0f7a4d"/>
+          <rect x="58" y="28" width="16" height="72" fill="#0f7a4d"/>
+          <rect x="76" y="34" width="16" height="66" fill="#0f7a4d"/>
+          <rect x="94" y="48" width="16" height="52" fill="#0f7a4d"/>
+          <rect x="112" y="60" width="16" height="40" fill="#0f7a4d"/>
+          <rect x="130" y="72" width="16" height="28" fill="#0f7a4d"/>
+          <rect x="148" y="82" width="16" height="18" fill="#0f7a4d"/>
+          <rect x="166" y="88" width="16" height="12" fill="#0f7a4d"/>
+          <rect x="184" y="92" width="16" height="8" fill="#0f7a4d"/>
+        </svg>
+        <span class="chartcap"><b>SalePrice</b>, right skewed</span>
+      </div>
+      <div class="chartcard">
+        <svg viewBox="0 0 220 120" role="img" aria-label="log SalePrice near-normal histogram">
+          <line x1="20" y1="100" x2="206" y2="100" stroke="#e2ddd2"/>
+          <rect x="22" y="92" width="16" height="8" fill="#0f7a4d"/>
+          <rect x="40" y="82" width="16" height="18" fill="#0f7a4d"/>
+          <rect x="58" y="62" width="16" height="38" fill="#0f7a4d"/>
+          <rect x="76" y="38" width="16" height="62" fill="#0f7a4d"/>
+          <rect x="94" y="22" width="16" height="78" fill="#0f7a4d"/>
+          <rect x="112" y="22" width="16" height="78" fill="#0f7a4d"/>
+          <rect x="130" y="38" width="16" height="62" fill="#0f7a4d"/>
+          <rect x="148" y="62" width="16" height="38" fill="#0f7a4d"/>
+          <rect x="166" y="82" width="16" height="18" fill="#0f7a4d"/>
+          <rect x="184" y="92" width="16" height="8" fill="#0f7a4d"/>
+        </svg>
+        <span class="chartcap"><b>log SalePrice</b>, near normal</span>
+      </div>
+      <div class="chartcard">
+        <svg viewBox="0 0 220 120" role="img" aria-label="top correlations with SalePrice">
+          <g font-family="'JetBrains Mono',monospace" font-size="9" fill="#585d66">
+            <text x="68" y="21" text-anchor="end">OverallQual</text>
+            <rect x="72" y="12" width="119" height="12" fill="#0f7a4d"/>
+            <text x="195" y="22" font-size="8">.79</text>
+            <text x="68" y="42" text-anchor="end">GrLivArea</text>
+            <rect x="72" y="33" width="107" height="12" fill="#0f7a4d"/>
+            <text x="183" y="43" font-size="8">.71</text>
+            <text x="68" y="63" text-anchor="end">GarageCars</text>
+            <rect x="72" y="54" width="96" height="12" fill="#0f7a4d"/>
+            <text x="172" y="64" font-size="8">.64</text>
+            <text x="68" y="84" text-anchor="end">TotalBsmt</text>
+            <rect x="72" y="75" width="92" height="12" fill="#0f7a4d"/>
+            <text x="168" y="85" font-size="8">.61</text>
+            <text x="68" y="105" text-anchor="end">YearBuilt</text>
+            <rect x="72" y="96" width="78" height="12" fill="#0f7a4d"/>
+            <text x="154" y="106" font-size="8">.52</text>
+          </g>
+        </svg>
+        <span class="chartcap"><b>top correlations</b> with SalePrice</span>
+      </div>
+      <div class="chartcard">
+        <svg viewBox="0 0 220 120" role="img" aria-label="GrLivArea versus SalePrice scatter">
+          <line x1="20" y1="10" x2="20" y2="100" stroke="#e2ddd2"/>
+          <line x1="20" y1="100" x2="206" y2="100" stroke="#e2ddd2"/>
+          <g fill="#0f7a4d" fill-opacity=".7">
+            <circle cx="28" cy="92" r="2.6"/><circle cx="40" cy="86" r="2.6"/>
+            <circle cx="52" cy="88" r="2.6"/><circle cx="60" cy="78" r="2.6"/>
+            <circle cx="72" cy="80" r="2.6"/><circle cx="84" cy="70" r="2.6"/>
+            <circle cx="96" cy="72" r="2.6"/><circle cx="106" cy="60" r="2.6"/>
+            <circle cx="118" cy="62" r="2.6"/><circle cx="130" cy="52" r="2.6"/>
+            <circle cx="142" cy="55" r="2.6"/><circle cx="154" cy="44" r="2.6"/>
+            <circle cx="166" cy="46" r="2.6"/><circle cx="178" cy="36" r="2.6"/>
+            <circle cx="190" cy="30" r="2.6"/><circle cx="200" cy="26" r="2.6"/>
+          </g>
+        </svg>
+        <span class="chartcap"><b>GrLivArea</b> vs price</span>
+      </div>
+    </div>
+    <p class="reveal muted" style="font-size:var(--small-size);margin:0">The target is skewed and a few features carry most of the signal.</p>
+  </div>
+</section>
+
+<!-- ============ SLIDE 30 — WORKSHOP: feature engineering ============ -->
+<section class="slide" data-notes="Feature engineering, and you plan it the same way. The EDA just told you what matters, so now you encode it. Ask for a plan of a few new features and write nothing yet. It proposes a handful, total square footage across the floors, the age of the house at sale, total bathrooms, simple has-garage and has-pool flags, and taking the log of the skewed numerics. You read them, they match what the charts implied, so you approve. It writes the functions into features.py and the frame grows from 79 to 85 columns. Same loop, plan first, functions in a file, stronger signal for the model.">
+  <div class="slide-content">
+    <div class="kicker reveal">workshop &middot; feature engineering</div>
+    <h2 class="reveal">Now build features, plan first again</h2>
+    <div class="split full reveal">
+      <ul class="olist">
+        <li>Same loop, <b>plan the features first</b></li>
+        <li>It proposes <b>a handful</b> the EDA pointed at</li>
+        <li><b>Approve</b>, and it writes them into the pipeline</li>
+        <li>Now the model has <b>stronger signal</b> to learn</li>
+      </ul>
+      <div class="term">
+        <span class="l c"># feature engineering, plan it first</span>
+        <span class="l in"><span class="path">&gt;</span> <span class="path">/plan</span> a few new features for the model.</span>
+        <span class="l in">&nbsp;&nbsp;write nothing yet.</span>
+        <hr class="hr">
+        <span class="l c"># it proposes</span>
+        <span class="l">TotalSF = bsmt + 1st + 2nd floor</span>
+        <span class="l">HouseAge = YrSold - YearBuilt</span>
+        <span class="l">TotalBaths = full + 0.5 x half</span>
+        <span class="l">HasGarage, HasPool flags</span>
+        <hr class="hr">
+        <span class="l in"><span class="path">&gt;</span> looks good, go.</span>
+        <span class="l c"># writes features.py, 79 -> 85 columns</span>
+      </div>
+    </div>
+    <p class="reveal muted" style="font-size:var(--small-size);margin:0">The EDA told you what to build. The features encode it.</p>
+  </div>
+</section>
+
+<!-- ============ SLIDE 31 — WORKSHOP: pick a model, plan first ============ -->
+<section class="slide" data-notes="Choosing the model, and again you do not guess. You ask it to research what works for this kind of tabular regression, shortlist a few candidates, cross-validate them fairly on the same folds, and let the numbers pick the winner. You ask for the plan first and no training yet, so you can see and adjust the approach before it spends any time. The point is the model choice is evidence, a cross-validated score, not a hunch.">
+  <div class="slide-content">
+    <div class="kicker reveal">workshop &middot; pick a model</div>
+    <h2 class="reveal">Pick a model, plan it first</h2>
+    <div class="split full reveal">
+      <ul class="olist">
+        <li>Do not guess, ask it to <b>research the options</b></li>
+        <li>It shortlists, then <b>cross-validates</b> each fairly</li>
+        <li>The <b>numbers pick the winner</b>, not a hunch</li>
+        <li>It writes the <b>plan first</b>, no training yet</li>
+      </ul>
+      <div class="term">
+        <span class="l c"># pick a model, plan it first</span>
+        <span class="l in"><span class="path">&gt;</span> <span class="path">/plan</span> research models for this tabular</span>
+        <span class="l in">&nbsp;&nbsp;regression, cross-validate a shortlist on</span>
+        <span class="l in">&nbsp;&nbsp;rmse, pick a winner. write the plan,</span>
+        <span class="l in">&nbsp;&nbsp;no training yet.</span>
+        <hr class="hr">
+        <span class="l c"># it proposes</span>
+        <span class="l">1 shortlist 4 candidates</span>
+        <span class="l">2 5-fold CV each, log rmse</span>
+        <span class="l">3 compare, pick the lowest</span>
+        <span class="l">4 refit the winner on all data</span>
+      </div>
+    </div>
+    <p class="reveal muted" style="font-size:var(--small-size);margin:0">The model choice is a cross-validated score, not a hunch.</p>
+  </div>
+</section>
+
+<!-- ============ SLIDE 32 — WORKSHOP: model selection flow ============ -->
+<section class="slide" data-notes="This is the flow it proposes, a clean pipeline built on evidence. It researches candidates, here a linear lasso, a random forest, gradient boosting and xgboost. It runs five fold cross validation on each, scoring on log rmse so big and small houses count fairly. It compares, the lowest error wins, and it refits that winner on all the training data before predicting. You approve this once and it runs every fold for you. Walk the arrows top to bottom.">
+  <div class="slide-content">
+    <div class="kicker reveal">workshop &middot; model selection</div>
+    <h2 class="reveal">The process it proposes</h2>
+    <div class="flow reveal" style="flex-direction:column">
+      <div class="node">research candidates</div>
+      <div class="arrow">&darr;</div>
+      <div class="fan" style="flex-direction:row">
+        <div class="node">lasso</div>
+        <div class="node">random forest</div>
+        <div class="node">gradient boosting</div>
+        <div class="node">xgboost</div>
+      </div>
+      <div class="arrow">&darr;</div>
+      <div class="node">5-fold CV each &middot; log rmse</div>
+      <div class="arrow">&darr;</div>
+      <div class="node">compare, lowest rmse wins</div>
+      <div class="arrow">&darr;</div>
+      <div class="node hub">winner &middot; gradient boosting, refit on all data</div>
+    </div>
+    <p class="reveal muted" style="font-size:var(--small-size);margin:0">You approve the flow once, it runs every fold and reports the scores.</p>
+  </div>
+</section>
+
+<!-- ============ SLIDE 33 — WORKSHOP: roles build the story ============ -->
+<section class="slide" data-notes="The last mile, turning a model into something you can present. You ask it to use the trained model and then wear four hats, a data analyst, a project manager, a business analyst and a data scientist. Each one argues for what matters from their angle, the analyst for what the numbers say, the project manager for scope and timeline, the business analyst for the decision and the dollars, the data scientist for the method and its limits. Then they agree one story, a ten slide arc that moves from the data, to the model, to the findings, to what comes next. You get a presentation outline you can hand straight to the slide builder. This is agents and roles doing the synthesis you would otherwise do alone.">
+  <div class="slide-content">
+    <div class="kicker reveal">workshop &middot; build the story</div>
+    <h2 class="reveal">Let the model write your deck</h2>
+    <div class="split full reveal">
+      <ul class="olist">
+        <li>Turn the model into a <b>story you can present</b></li>
+        <li>Four lenses at once, <b>data analyst, PM, business analyst, data scientist</b></li>
+        <li>Each argues <b>what matters</b> from their angle</li>
+        <li>They agree a <b>10-slide arc</b> you hand to the slide builder</li>
+      </ul>
+      <div class="term">
+        <span class="l c"># turn results into a deck</span>
+        <span class="l in"><span class="path">&gt;</span> use the model. play four roles, data</span>
+        <span class="l in">&nbsp;&nbsp;analyst, PM, business analyst, data</span>
+        <span class="l in">&nbsp;&nbsp;scientist. agree a 10-slide story,</span>
+        <span class="l in">&nbsp;&nbsp;data -> model -> findings -> next.</span>
+        <hr class="hr">
+        <span class="l c"># the story they agree</span>
+        <span class="l">1-2&nbsp;&nbsp; <span class="a">data</span> &middot; problem and dataset</span>
+        <span class="l">3-4&nbsp;&nbsp; <span class="a">model</span> &middot; approach and score</span>
+        <span class="l">5-8&nbsp;&nbsp; <span class="a">findings</span> &middot; what drives price</span>
+        <span class="l">9-10 <span class="a">next</span> &middot; limits and next steps</span>
+      </div>
+    </div>
+    <p class="reveal muted" style="font-size:var(--small-size);margin:0">Four lenses, one story, straight into your deck.</p>
+  </div>
+</section>
+
+<!-- ============ SLIDE 34 — WORKSHOP: the deck builds itself ============ -->
+<section class="slide" data-notes="The payoff, and a wink. The same story the roles agreed becomes a real slide deck, and the front end is just html, css and a little javascript. No framework, no build step, one self-contained file that opens in any browser. These cards are exactly that, plain markup styled to look like slides. And here is the wink, this very workshop deck you are watching is built the same way, one html file. That is why front end work is a great first task, the model writes clean static pages you can read, tweak and host anywhere.">
+  <div class="slide-content">
+    <div class="kicker reveal">workshop &middot; the deck</div>
+    <h2 class="reveal">And the deck builds itself</h2>
+    <div class="deckcards full reveal">
+      <div class="deckcard">
+        <span class="dk">01 &middot; title</span>
+        <span class="dt">Predicting house prices</span>
+        <div class="bar"></div><div class="bar s"></div>
+      </div>
+      <div class="deckcard">
+        <span class="dk">03 &middot; model</span>
+        <span class="dt">Gradient boosting won</span>
+        <div class="bar"></div><div class="bar s"></div>
+      </div>
+      <div class="deckcard">
+        <span class="dk">05 &middot; findings</span>
+        <span class="dt">What drives the price</span>
+        <div class="mini"><i style="height:38%"></i><i style="height:66%"></i><i style="height:50%"></i><i style="height:88%"></i><i style="height:60%"></i><i style="height:74%"></i></div>
+      </div>
+      <div class="deckcard">
+        <span class="dk">09 &middot; next</span>
+        <span class="dt">Limits and next steps</span>
+        <div class="bar"></div><div class="bar s"></div>
+      </div>
+    </div>
+    <p class="reveal" style="font-family:'Newsreader',serif;font-style:italic;font-size:clamp(1.05rem,2.4vw,1.6rem);margin:0"><span class="accent">HTML, CSS and JavaScript</span> make the magic.</p>
+    <p class="reveal muted" style="font-size:var(--small-size);margin:0">No framework, no build step. One file that opens in any browser, like this one.</p>
+  </div>
+</section>
+
+<!-- speaker notes panel -->
+<div class="notes-panel" id="notes"><h4>Speaker notes</h4><p id="notes-text"></p></div>
+
+<script>
+/* ===========================================
+   Presentation controller
+   keyboard + wheel + touch + progress + notes
+   =========================================== */
+(function(){
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const total = slides.length;
+  const progress = document.getElementById('progress');
+  const curEl = document.getElementById('cur');
+  const totalEl = document.getElementById('total');
+  const notesPanel = document.getElementById('notes');
+  const notesText = document.getElementById('notes-text');
+  let index = 0, notesOpen = false, wheelLock = false;
+
+  totalEl.textContent = String(total).padStart(2,'0');
+  function pad(n){ return String(n+1).padStart(2,'0'); }
+
+  function render(){
+    slides.forEach((s,i)=> s.classList.toggle('active', i===index));
+    progress.style.width = total>1 ? ((index)/(total-1))*100 + '%' : '100%';
+    curEl.textContent = pad(index);
+    notesText.textContent = slides[index].dataset.notes || 'No notes for this slide.';
+  }
+  function go(i){
+    index = Math.max(0, Math.min(total-1, i));
+    slides[index].scrollIntoView({behavior:'smooth'});
+    render();
+  }
+  const next = ()=> go(index+1);
+  const prev = ()=> go(index-1);
+
+  window.addEventListener('keydown', e=>{
+    switch(e.key){
+      case 'ArrowRight': case 'ArrowDown': case ' ': case 'PageDown': e.preventDefault(); next(); break;
+      case 'ArrowLeft': case 'ArrowUp': case 'PageUp': e.preventDefault(); prev(); break;
+      case 'Home': e.preventDefault(); go(0); break;
+      case 'End': e.preventDefault(); go(total-1); break;
+      case 'n': case 'N': notesOpen=!notesOpen; notesPanel.classList.toggle('open',notesOpen); break;
+      case 'f': case 'F':
+        if(!document.fullscreenElement){ document.documentElement.requestFullscreen?.(); }
+        else { document.exitFullscreen?.(); }
+        break;
+    }
+  });
+
+  window.addEventListener('wheel', e=>{
+    if(wheelLock) return;
+    if(Math.abs(e.deltaY) < 18) return;
+    wheelLock = true;
+    e.deltaY > 0 ? next() : prev();
+    setTimeout(()=> wheelLock=false, 650);
+  }, {passive:true});
+
+  let touchY = null;
+  window.addEventListener('touchstart', e=> touchY = e.touches[0].clientY, {passive:true});
+  window.addEventListener('touchend', e=>{
+    if(touchY===null) return;
+    const dy = touchY - e.changedTouches[0].clientY;
+    if(Math.abs(dy) > 45){ dy>0 ? next() : prev(); }
+    touchY = null;
+  }, {passive:true});
+
+  const io = new IntersectionObserver(entries=>{
+    entries.forEach(en=>{
+      if(en.isIntersecting){
+        const i = slides.indexOf(en.target);
+        if(i!==-1 && i!==index){ index=i; render(); }
+      }
+    });
+  }, {threshold:0.6});
+  slides.forEach(s=> io.observe(s));
+
+  render();
+})();
+</script>
+</body>
+</html>
